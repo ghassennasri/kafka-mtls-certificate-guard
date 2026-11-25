@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# mode [observe|enforce] : show or switch the Certificate Guard mode on every Kafka node (policy file, no restart)
+source "$(dirname "$0")/lib.sh"
+if [[ $# -eq 0 ]]; then
+  say "policy file: $(jq -r .mode "$POLICY_DIR/policy.json") (version $(jq -r .version "$POLICY_DIR/policy.json"))"
+  say "broker01 reports: $(current_mode)"; exit 0
+fi
+exec "$(dirname "$0")/policy" mode "$1"

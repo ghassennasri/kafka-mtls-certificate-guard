@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# try <certificate> [--from <host>] [--listener CLIENT|INTERNAL|ADMIN] [--broker broker01|broker02] [--produce <topic>]
+#
+# Opens one mTLS connection to a broker with the given certificate and says which layer accepted or rejected it:
+#   TLS handshake     -> the listener does not trust the issuer, or the certificate is revoked (signed CRL)
+#   Certificate Guard -> TLS succeeded but the broker closed the connection (denylist, allowlist, IP binding)
+#   Kafka ACLs        -> authenticated, but the principal may not write to the topic
+# The broker's own reason is read from its certificate audit log (state/logs/<broker>/certificate-audit.jsonl).
+# Exit code: 0 accepted, 1 rejected or denied.
+source "$(dirname "$0")/lib.sh"
+[[ $# -ge 1 ]] || die "usage: try <certificate> [--from <host>] [--listener L] [--broker B] [--produce <topic>]"
+id="$1"; shift
+from=$(home_of "$id"); listener=$(default_listener "$id"); broker=broker01; topic=""
+while [[ $# -gt 0 ]]; do case "$1" in
+  --from) from="$2"; shift 2;; --listener) listener="$(echo "$2" | tr a-z A-Z)"; shift 2;;
+  --broker) broker="$2"; shift 2;; --produce) topic="$2"; shift 2;; *) die "unknown option $1";; esac; done
+[[ -n "$from" ]] || die "say from which host: --from <host>"
+[[ -f "$STATE/secrets/$from/$id.p12" ]] || die "$from does not hold the keystore of $id (an attacker would first need: bin/steal $id $from)"
+port=$(port_of "$listener"); fpx=$(fp "$id")
+t0=$(now_iso)
+
+printf '%s→ %s%s  CN=%s serial %s  from %s (%s)  to %s %s listener\n' "$B" "$id" "$OFF" "$(meta "$id" .cn)" "$(meta "$id" .serial)" "$from" "$(host_ip "$from")" "$broker" "$listener"
+
+res=$(demo_client "$from" tls-probe --host "$broker.example.test" --port "$port" --keystore "/certguard/secrets/$id.p12" \
+      --truststore /certguard/secrets/truststore-shared.p12 --password-file /certguard/secrets/password.txt --force-client-cert --api-versions)
+hs=$(jq -r '.handshake // "ERROR"' <<<"$res" 2>/dev/null)
+cause=$(jq -r '.rootCause // .apiVersions.error // .fatal // ""' <<<"$res" 2>/dev/null)
+
+# broker-side evidence for this attempt (the audit sink flushes every second). Match the source address too: the real
+# owner of a stolen certificate (a broker connecting to itself, for example) uses the same fingerprint at the same time.
+ev=""
+src_ip=$(host_ip "$from")
+for _ in 1 2 3 4 5 6 7 8; do
+  ev=$(audit | jq -c --arg fp "$fpx" --arg s "$t0" --arg n "$broker.example.test" --arg ip "$src_ip" \
+        'select(.certificate.fingerprintSha256==$fp and .node.fqdn==$n and .source.ip==$ip and .timestamp >= $s and (.eventType=="AUTHENTICATED" or .eventType=="REJECTED" or .eventType=="POLICY_DECISION"))' 2>/dev/null | tail -1)
+  [[ -n "$ev" ]] && break; sleep 0.5
+done
+decision=$(jq -r '.policy.decision // empty' <<<"$ev" 2>/dev/null)
+reason=$(jq -r '.reason // empty' <<<"$ev" 2>/dev/null | sed -E 's/ \[OBSERVE_ONLY: not enforced\]//; s/ revocationLookup=[A-Z_]+//; s/ warnings=\[[^]]*\]//')
+mode=$(jq -r '.policy.mode // empty' <<<"$ev" 2>/dev/null)
+principal=$(jq -r '.principal // empty' <<<"$ev" 2>/dev/null)
+
+explain_tls() { case "$1" in
+  *LOCAL_CRL*) echo "the certificate is revoked by the CA (signed CRL held by the broker)";;
+  *"path building failed"*|*"unable to find valid certification path"*) echo "this listener does not trust the certificate's issuer";;
+  *validity*|*expired*|*NotAfter*|*"CertificateExpired"*) echo "the certificate has expired";;
+  *) echo "${1:0:140}";; esac; }
+
+rc=1
+case "$hs" in
+  OK)
+    if [[ "$decision" == DENY* ]]; then
+      printf '  %s⚠️  ACCEPTED%s  as %s, %sbut the Certificate Guard policy would deny it%s (mode %s)\n' "$YEL" "$OFF" "${principal:-?}" "$B" "$OFF" "${mode:-?}"
+      printf '     %s%s%s — %s\n' "$YEL" "$decision" "$OFF" "$reason"
+    else
+      printf '  %s✅ ACCEPTED%s  as %s%s\n' "$GRN" "$OFF" "${principal:-?}" "${decision:+  (policy: $decision)}"
+    fi
+    rc=0
+    if [[ -n "$topic" ]]; then
+      pr=$(demo_client "$from" produce --props "/certguard/secrets/$id.properties" --bootstrap "$broker.example.test:$port" --topic "$topic" --count 1 --max-block-ms 8000)
+      out=$(jq -r '.outcome // "FAILED"' <<<"$pr" 2>/dev/null)
+      err=$(jq -r '.error.class // .fatal // ""' <<<"$pr" 2>/dev/null | sed 's/.*\.//')
+      if [[ "$out" == OK ]]; then printf '  %s✅ PRODUCED%s  1 message to %s\n' "$GRN" "$OFF" "$topic"
+      elif [[ "$err" == *Authorization* ]]; then printf '  %s⛔ DENIED%s    by Kafka ACLs (%s): %s may not write to %s\n' "$RED" "$OFF" "$err" "${principal:-this principal}" "$topic"; rc=1
+      else printf '  %s⛔ FAILED%s    produce to %s: %s\n' "$RED" "$OFF" "$topic" "${err:-$out}"; rc=1; fi
+    fi;;
+  CLOSED_AFTER_HANDSHAKE)
+    printf '  %s⛔ REJECTED%s  by the Certificate Guard policy: TLS succeeded, the broker closed the connection before any request\n' "$RED" "$OFF"
+    [[ -n "$decision" ]] && printf '     %s%s%s — %s\n' "$RED" "$decision" "$OFF" "$reason";;
+  REJECTED_AFTER_HANDSHAKE|FAILED)
+    if [[ "$cause" == *refused* || "$cause" == *"No route"* || "$cause" == *"timed out"* ]]; then
+      printf '  %s⛔ UNREACHABLE%s  %s\n' "$RED" "$OFF" "$cause"
+    else
+      broker_reason=$(jq -r 'select(.eventType=="REJECTED") | .reason' <<<"$ev" 2>/dev/null)
+      printf '  %s⛔ REJECTED%s  during the TLS handshake: %s\n' "$RED" "$OFF" "$(explain_tls "${broker_reason:-$cause}")"
+      [[ -n "$broker_reason" ]] && note "     broker: ${broker_reason:0:160}"
+    fi;;
+  *) printf '  %s⛔ ERROR%s  %s\n' "$RED" "$OFF" "${cause:-no answer}";;
+esac
+exit $rc

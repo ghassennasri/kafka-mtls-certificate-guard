@@ -1,0 +1,2178 @@
+{
+  "uid": "certguard-detail",
+  "title": "Certificate detail",
+  "description": "Everything known about one certificate (select by fingerprint).",
+  "tags": [
+    "certguard",
+    "mtls",
+    "certificates",
+    "detail"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Security Center",
+      "type": "link",
+      "url": "/d/certguard-center/certificate-security-center",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "title": "Alerts",
+      "type": "link",
+      "url": "/d/certguard-alerts/security-alerts",
+      "icon": "bell",
+      "keepTime": true
+    },
+    {
+      "title": "Rotation",
+      "type": "link",
+      "url": "/d/certguard-rotation/certificate-rotation",
+      "icon": "external link",
+      "keepTime": true
+    },
+    {
+      "title": "Infrastructure health",
+      "type": "link",
+      "url": "/d/certguard-health/infrastructure-health",
+      "icon": "info",
+      "keepTime": true
+    },
+    {
+      "title": "Inventory API",
+      "type": "link",
+      "url": "http://127.0.0.1:8080/api/v1/certificates",
+      "icon": "external link",
+      "targetBlank": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "fingerprint",
+        "label": "Certificate",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT fingerprint_sha256 AS __value, COALESCE(principal, '(no principal)') || '  |  ' || COALESCE(cn, '?') || '  |  ' || substr(fingerprint_sha256, 1, 16) || '...' AS __text FROM certificates ORDER BY last_seen DESC",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-fingerprint",
+          "rawSql": "SELECT fingerprint_sha256 AS __value, COALESCE(principal, '(no principal)') || '  |  ' || COALESCE(cn, '?') || '  |  ' || substr(fingerprint_sha256, 1, 16) || '...' AS __text FROM certificates ORDER BY last_seen DESC",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Principal / CN",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(v.principal, '(none)') || '  /  ' || COALESCE(v.cn, '?') AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Remaining days",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.remaining_days FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 8
+              },
+              {
+                "color": "yellow",
+                "value": 31
+              },
+              {
+                "color": "green",
+                "value": 61
+              }
+            ]
+          },
+          "unit": "d",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Revocation status",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.revocation_status AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "REVOKED": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "REVOKED"
+                },
+                "NOT_REVOKED_AS_OF_LAST_CHECK": {
+                  "color": "green",
+                  "index": 1,
+                  "text": "NOT_REVOKED_AS_OF_LAST_CHECK"
+                },
+                "UNKNOWN": {
+                  "color": "orange",
+                  "index": 2,
+                  "text": "UNKNOWN"
+                },
+                "CRL_UNAVAILABLE": {
+                  "color": "orange",
+                  "index": 3,
+                  "text": "CRL_UNAVAILABLE"
+                },
+                "CRL_STALE": {
+                  "color": "orange",
+                  "index": 4,
+                  "text": "CRL_STALE"
+                },
+                "CRL_NOT_CONFIGURED": {
+                  "color": "dark-yellow",
+                  "index": 5,
+                  "text": "CRL_NOT_CONFIGURED"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Rotation status",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.rotation_status AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "CURRENT": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "CURRENT"
+                },
+                "SINGLE": {
+                  "color": "blue",
+                  "index": 1,
+                  "text": "SINGLE"
+                },
+                "OVERLAP": {
+                  "color": "yellow",
+                  "index": 2,
+                  "text": "OVERLAP"
+                },
+                "SUPERSEDED": {
+                  "color": "orange",
+                  "index": 3,
+                  "text": "SUPERSEDED"
+                },
+                "RETIRED": {
+                  "color": "dark-red",
+                  "index": 4,
+                  "text": "RETIRED"
+                },
+                "UNREGISTERED": {
+                  "color": "red",
+                  "index": 5,
+                  "text": "UNREGISTERED"
+                },
+                "UNEXPECTED_ISSUER": {
+                  "color": "red",
+                  "index": 6,
+                  "text": "UNEXPECTED_ISSUER"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Lifecycle",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.lifecycle_status AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "ACTIVE": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "ACTIVE"
+                },
+                "RETIRED": {
+                  "color": "dark-red",
+                  "index": 1,
+                  "text": "RETIRED"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Certificate Guard decision",
+      "description": "Last decision a broker reported for this certificate (also reported in observe mode).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(v.last_policy_decision, 'none yet') AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^ALLOW.*",
+                "result": {
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^WARN.*",
+                "result": {
+                  "color": "orange",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^DENY.*",
+                "result": {
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Recently observed",
+      "description": "last_seen within RECENT_WINDOW_SECONDS; not a connection state",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.active_recently::text AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "true": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "true"
+                },
+                "false": {
+                  "color": "text",
+                  "index": 1,
+                  "text": "false"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Metadata",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Certificate metadata",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT attribute, value FROM (\n  SELECT 1 AS o, 'Principal' AS attribute, v.principal AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 2, 'Common name', v.cn FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 3, 'Subject DN', v.subject_dn FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 4, 'Issuer DN', v.issuer_dn FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 5, 'Serial (decimal)', v.serial_number FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 6, 'Serial (hex)', v.serial_number_hex FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 7, 'Fingerprint SHA-256', v.fingerprint_sha256 FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 8, 'SANs', v.sans FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 9, 'Not before', v.not_before::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 10, 'Not after', v.not_after::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 11, 'Expiry bucket', v.expiry_bucket FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 12, 'Key usage', v.key_usage FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 13, 'Extended key usage', v.extended_key_usage FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 14, 'CRL distribution points', v.crl_distribution_points FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 15, 'Signature algorithm', v.signature_algorithm FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 16, 'Certificate type (registry)', v.certificate_type FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 17, 'Tenant / owner', COALESCE(v.tenant, '-') || ' / ' || COALESCE(v.owner, '-') FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 18, 'Identity status', v.identity_status FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 19, 'Registration', v.registration_status || COALESCE(' (overlap until ' || v.valid_until_overlap::text || ')', '') FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 20, 'Lifecycle', v.lifecycle_status || COALESCE(' since ' || v.retired_at::text, '') FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 21, 'First seen', v.first_seen::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 22, 'Last seen', v.last_seen::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 23, 'Observations', v.observation_count::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 24, 'Last outcome', v.last_outcome FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\n  SELECT 25, 'Last broker policy decision', COALESCE(v.last_policy_decision, '-') || ' (' || COALESCE(v.last_policy_rule, '-') || ', mode ' || COALESCE(v.last_policy_mode, '-') || ', v' || COALESCE(v.last_policy_version, '-') || ')' FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'\n) t ORDER BY o",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "attribute"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Public key",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT 'Algorithm' AS attribute, v.public_key_algorithm AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Key size', v.public_key_size::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Public key fingerprint SHA-256', v.public_key_fingerprint_sha256 FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Other certificates with this key', (SELECT count(*) - 1 FROM certificates c2 WHERE c2.public_key_fingerprint_sha256 = v.public_key_fingerprint_sha256)::text FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "attribute"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Revocation (CA dimension)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT 'Status' AS attribute, COALESCE(rs.status, 'UNKNOWN') AS value FROM certificates c LEFT JOIN revocation_status rs ON rs.fingerprint_sha256 = c.fingerprint_sha256 WHERE c.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Source', rs.source FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Revocation date', rs.revocation_date::text FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Revocation reason', rs.revocation_reason FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Last checked', rs.last_checked::text FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'CRL number', rs.crl_number FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'CRL thisUpdate', rs.crl_this_update::text FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'CRL nextUpdate', rs.crl_next_update::text FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint' UNION ALL\nSELECT 'Status since', rs.status_since::text FROM revocation_status rs WHERE rs.fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "attribute"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Where it was seen",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Observed IP history",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT host(source_ip) AS source_ip, node_fqdn AS broker, listener, first_seen, last_seen, observation_count FROM certificate_sources WHERE fingerprint_sha256 = '$fingerprint' ORDER BY last_seen DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Expected vs observed IPs",
+      "description": "Expected IPs come from the identity registry. OBSERVED_UNEXPECTED (privileged identity) is the PRIVILEGED_CERT_UNEXPECTED_IP condition; applications without declared IPs show OBSERVED_NOT_DECLARED",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH ident AS (SELECT i.principal, i.identity_type, i.expected_ips FROM identities i JOIN certificates c ON c.principal = i.principal WHERE c.fingerprint_sha256 = '$fingerprint'),\n     exp AS (SELECT host(unnest(expected_ips)) AS ip FROM ident),\n     obs AS (SELECT host(source_ip) AS ip, max(last_seen) AS last_seen, sum(observation_count) AS observations FROM certificate_sources WHERE fingerprint_sha256 = '$fingerprint' GROUP BY 1)\nSELECT COALESCE(e.ip, o.ip) AS ip,\n       CASE WHEN NOT EXISTS (SELECT 1 FROM ident) THEN 'OBSERVED_NO_IDENTITY_REGISTERED'\n            WHEN e.ip IS NOT NULL AND o.ip IS NOT NULL THEN 'EXPECTED_AND_OBSERVED'\n            WHEN e.ip IS NOT NULL THEN 'EXPECTED_NOT_OBSERVED'\n            WHEN (SELECT identity_type FROM ident) IN ('BROKER','CONTROLLER','ADMIN') THEN 'OBSERVED_UNEXPECTED'\n            ELSE 'OBSERVED_NOT_DECLARED' END AS status,\n       o.last_seen, o.observations\nFROM exp e FULL OUTER JOIN obs o ON e.ip = o.ip ORDER BY 2, 1",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "EXPECTED_AND_OBSERVED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "EXPECTED_AND_OBSERVED"
+                      },
+                      "EXPECTED_NOT_OBSERVED": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "EXPECTED_NOT_OBSERVED"
+                      },
+                      "OBSERVED_UNEXPECTED": {
+                        "color": "red",
+                        "index": 2,
+                        "text": "OBSERVED_UNEXPECTED"
+                      },
+                      "OBSERVED_NOT_DECLARED": {
+                        "color": "yellow",
+                        "index": 3,
+                        "text": "OBSERVED_NOT_DECLARED"
+                      },
+                      "OBSERVED_NO_IDENTITY_REGISTERED": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "OBSERVED_NO_IDENTITY_REGISTERED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Broker / listener history",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT node_fqdn AS broker, node_role, listener, min(observed_at) AS first_seen, max(observed_at) AS last_seen, sum(count) AS observations,\n       count(*) FILTER (WHERE event_type = 'AUTHENTICATED') AS authenticated, count(*) FILTER (WHERE event_type = 'HEARTBEAT') AS heartbeats,\n       count(*) FILTER (WHERE event_type = 'REJECTED') AS rejected, string_agg(DISTINCT tls_protocol || '/' || tls_cipher, ', ') AS tls\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' GROUP BY 1, 2, 3 ORDER BY last_seen DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Authentication events timeline (per outcome)",
+      "description": "Deduplicated observation counts per minute, split by outcome",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(observed_at, '1m'), COALESCE(outcome, event_type) AS metric, sum(count) AS events\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' AND $__timeFilter(observed_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "pointSize": 4,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "spanNulls": false,
+            "barAlignment": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ACCEPTED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REJECTED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DENIED_POLICY"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Open alerts for this certificate",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 29,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT severity, alert_type, principal, host(source_ip) AS source_ip, occurrences, first_raised, last_raised, details::text AS details FROM security_alerts WHERE fingerprint_sha256 = '$fingerprint' AND status = 'OPEN' ORDER BY last_raised DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "severity"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "dark-red",
+                        "index": 0,
+                        "text": "CRITICAL"
+                      },
+                      "HIGH": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "HIGH"
+                      },
+                      "WARNING": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "WARNING"
+                      },
+                      "INFO": {
+                        "color": "blue",
+                        "index": 3,
+                        "text": "INFO"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Recent observations (last 200)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at, event_type, outcome, node_fqdn AS broker, listener, principal, host(source_ip) AS source_ip, source_port, tls_protocol, tls_cipher, tls_resumed, handshake_observed,\n       policy_decision, policy_rule, policy_mode, policy_version, reason, count, connection_id, event_id\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' ORDER BY observed_at DESC LIMIT 200",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "outcome"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ACCEPTED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "ACCEPTED"
+                      },
+                      "REJECTED": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "REJECTED"
+                      },
+                      "DENIED_POLICY": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "DENIED_POLICY"
+                      },
+                      "ALLOWED_POLICY": {
+                        "color": "light-green",
+                        "index": 3,
+                        "text": "ALLOWED_POLICY"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "observed_at",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Revocation & related certificates",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Revocation history",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT changed_at, old_status, new_status, source, revocation_date, revocation_reason, crl_number, crl_this_update FROM revocation_history WHERE fingerprint_sha256 = '$fingerprint' ORDER BY changed_at DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "new_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REVOKED": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "REVOKED"
+                      },
+                      "NOT_REVOKED_AS_OF_LAST_CHECK": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "NOT_REVOKED_AS_OF_LAST_CHECK"
+                      },
+                      "UNKNOWN": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "UNKNOWN"
+                      },
+                      "CRL_UNAVAILABLE": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "CRL_UNAVAILABLE"
+                      },
+                      "CRL_STALE": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "CRL_STALE"
+                      },
+                      "CRL_NOT_CONFIGURED": {
+                        "color": "dark-yellow",
+                        "index": 5,
+                        "text": "CRL_NOT_CONFIGURED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "Related certificates: same CN",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT r.fingerprint_sha256, r.principal, r.serial_number, r.not_before, r.not_after, r.rotation_status, r.lifecycle_status, r.registration_status, r.revocation_status, r.first_seen, r.last_seen, r.observed_ips\nFROM v_certificate_inventory r WHERE r.cn = (SELECT cn FROM certificates WHERE fingerprint_sha256 = '$fingerprint') AND r.fingerprint_sha256 <> '$fingerprint' ORDER BY r.not_before DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open certificate detail",
+                    "url": "/d/certguard-detail/certificate-detail?var-fingerprint=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rotation_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CURRENT": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "CURRENT"
+                      },
+                      "SINGLE": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "SINGLE"
+                      },
+                      "OVERLAP": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "OVERLAP"
+                      },
+                      "SUPERSEDED": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "SUPERSEDED"
+                      },
+                      "RETIRED": {
+                        "color": "dark-red",
+                        "index": 4,
+                        "text": "RETIRED"
+                      },
+                      "UNREGISTERED": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "UNREGISTERED"
+                      },
+                      "UNEXPECTED_ISSUER": {
+                        "color": "red",
+                        "index": 6,
+                        "text": "UNEXPECTED_ISSUER"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "revocation_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REVOKED": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "REVOKED"
+                      },
+                      "NOT_REVOKED_AS_OF_LAST_CHECK": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "NOT_REVOKED_AS_OF_LAST_CHECK"
+                      },
+                      "UNKNOWN": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "UNKNOWN"
+                      },
+                      "CRL_UNAVAILABLE": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "CRL_UNAVAILABLE"
+                      },
+                      "CRL_STALE": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "CRL_STALE"
+                      },
+                      "CRL_NOT_CONFIGURED": {
+                        "color": "dark-yellow",
+                        "index": 5,
+                        "text": "CRL_NOT_CONFIGURED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "registration_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REGISTERED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "REGISTERED"
+                      },
+                      "UNREGISTERED": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "UNREGISTERED"
+                      },
+                      "RETIRED": {
+                        "color": "dark-red",
+                        "index": 2,
+                        "text": "RETIRED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Related certificates: same public key",
+      "description": "Key reuse across certificates / principals is reported as PUBLIC_KEY_REUSE",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT r.fingerprint_sha256, r.principal, r.cn, r.issuer_dn, r.serial_number, r.not_before, r.not_after, r.lifecycle_status, r.revocation_status, r.first_seen, r.last_seen\nFROM v_certificate_inventory r WHERE r.public_key_fingerprint_sha256 = (SELECT public_key_fingerprint_sha256 FROM certificates WHERE fingerprint_sha256 = '$fingerprint') AND r.fingerprint_sha256 <> '$fingerprint' ORDER BY r.not_before DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open certificate detail",
+                    "url": "/d/certguard-detail/certificate-detail?var-fingerprint=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "revocation_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REVOKED": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "REVOKED"
+                      },
+                      "NOT_REVOKED_AS_OF_LAST_CHECK": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "NOT_REVOKED_AS_OF_LAST_CHECK"
+                      },
+                      "UNKNOWN": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "UNKNOWN"
+                      },
+                      "CRL_UNAVAILABLE": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "CRL_UNAVAILABLE"
+                      },
+                      "CRL_STALE": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "CRL_STALE"
+                      },
+                      "CRL_NOT_CONFIGURED": {
+                        "color": "dark-yellow",
+                        "index": 5,
+                        "text": "CRL_NOT_CONFIGURED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 23,
+      "type": "table",
+      "title": "PEM (public certificate)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT pem FROM certificates WHERE fingerprint_sha256 = '$fingerprint'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    }
+  ]
+}

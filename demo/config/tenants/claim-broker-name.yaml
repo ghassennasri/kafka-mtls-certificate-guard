@@ -1,0 +1,7 @@
+# A team asks for a principal that is the name of a Kafka broker (would be a super user). Must be refused.
+tenant: reporting
+principals:
+  - name: broker01.example.test
+    certificate-owner: reporting-team
+    certificates: [app-claims-broker01]
+    produce: [reporting.events]

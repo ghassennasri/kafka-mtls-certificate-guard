@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# status : containers, mode, policy version, CRL freshness and the URLs of the demo
+source "$(dirname "$0")/lib.sh"
+dc ps --format 'table {{.Name}}\t{{.Status}}' 2>/dev/null
+say ""
+say "Policy         : version $(jq -r .version "$POLICY_DIR/policy.json" 2>/dev/null), mode in file $(jq -r .mode "$POLICY_DIR/policy.json" 2>/dev/null), broker01 reports $(current_mode)"
+audit | jq -r 'select(.eventType=="EXTENSION_HEALTH" and .node.fqdn=="broker01.example.test") | .metrics.revocationSnapshot.issuers["CN=Example Application CA,O=Example Corp,C=EU"] | "CRL (app CA)   : #\(.crlNumber) \(.status), fetched \(.lastSuccessfulFetch[11:19]), revoked serials: \(.revokedCount)"' 2>/dev/null | tail -1
+say "Control Center : http://localhost:9021"
+say "Grafana        : http://localhost:3000  (Certificate Security Center)"
+say "Inventory API  : http://localhost:8080/api/v1/certificates"

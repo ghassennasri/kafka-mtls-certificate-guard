@@ -1,0 +1,16 @@
+# Grafana dashboard provisioning: every JSON model under /var/lib/grafana/dashboards (bind mount of
+# demo/observability/grafana/dashboards) is loaded into the "Certificate Guard" folder.
+apiVersion: 1
+
+providers:
+  - name: certguard
+    orgId: 1
+    folder: Certificate Guard
+    folderUid: certguard
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

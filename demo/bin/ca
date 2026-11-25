@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Actions of the corporate PKI team (the Kafka platform team cannot do these: it has no CA key).
+#   ca revoke <certificate> [reason]      revoke at the issuing CA and publish a new signed CRL
+#   ca crl [app-ca|infra-ca|admin-ca]     show the CRL currently published at http://crl.example.test/<ca>.crl
+#   ca issue <name> --cn <CN> [--days N | --minutes N]   issue a new application certificate (Application CA)
+source "$(dirname "$0")/lib.sh"
+P="$DEMO/pki/scripts"
+crl() {
+  local c="${1:-app-ca}" f="$PKI_STATE/crl/${1:-app-ca}.crl"
+  local num next serials
+  num=$("$OPENSSL" crl -inform DER -in "$f" -noout -crlnumber | sed 's/crlNumber=//')
+  next=$("$OPENSSL" crl -inform DER -in "$f" -noout -nextupdate | sed 's/nextUpdate=//')
+  serials=$("$OPENSSL" crl -inform DER -in "$f" -noout -text | awk '/Serial Number:/{print $3}' | while read -r h; do echo $((16#$h)); done | tr '\n' ' ')
+  say "CRL of $c published at http://crl.example.test/$c.crl: number $num, valid until $next, revoked serials: ${serials:-none}"
+}
+case "${1:-}" in
+  revoke)
+    id="${2:?certificate}"; reason="${3:-keyCompromise}"
+    "$P/revoke.sh" "$id" --reason "$reason" >/dev/null 2>&1 || die "revocation failed (already revoked?)"
+    printf '%sCA revoked%s %s (serial %s, reason %s) at %s\n' "$B" "$OFF" "$id" "$(meta "$id" .serial)" "$reason" "$(date -u +%H:%M:%S)"
+    crl "$(meta "$id" .ca)";;
+  crl) crl "${2:-app-ca}";;
+  issue)
+    id="${2:?name}"; shift 2
+    "$P/issue.sh" "$id" "$@" >/dev/null 2>&1 || die "issue failed"
+    "$P/distribute.sh" >/dev/null 2>&1
+    printf '%sCA issued%s %s: CN=%s serial %s, expires %s -> delivered to %s\n' "$B" "$OFF" "$id" "$(meta "$id" .cn)" "$(meta "$id" .serial)" "$(meta "$id" .notAfter)" "$(home_of "$id")";;
+  *) die "usage: ca revoke <certificate> | ca crl [ca] | ca issue <name> --cn <CN> [--days N|--minutes N]";;
+esac

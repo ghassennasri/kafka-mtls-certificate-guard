@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Certificate inventory built from what the brokers actually saw (nothing pre-registered).
+#   inventory [principal]   certificates, owners, source addresses, expiry, revocation, rotation
+#   inventory alerts        open security alerts
+#   inventory csv           export the inventory to state/certificate-inventory.csv
+#   inventory wait-expired <cert>   wait (up to 4 minutes) until the inventory itself marks that certificate EXPIRED
+# Revocation "not revoked" means: not listed in the last CRL fetched from the CA (never assumed when no CRL is available).
+source "$(dirname "$0")/lib.sh"
+curl -fsS "http://127.0.0.1:8080/healthz" >/dev/null 2>&1 || die "certificate inventory service not reachable on localhost:8080 (bin/status)"
+case "${1:-}" in
+  alerts)
+    printf '%s%-30s %-25s %-6s %-13s %-5s %s%s\n' "$B" ALERT PRINCIPAL SERIAL "SOURCE IP" COUNT DETAILS "$OFF"
+    serials=$(curl -fsS "$COLLECTOR/certificates" | jq -c 'map({(.fingerprint_sha256): .serial_number}) | add // {}')
+    curl -fsS "$COLLECTOR/alerts?status=OPEN&limit=200" | jq -r --argjson sn "$serials" '.[] |
+      (.details // {}) as $d |
+      [ .alert_type, (.principal // "-"), ($sn[.fingerprint_sha256 // ""] // "-"), (.source_ip // "-"), (.occurrences|tostring),
+        ( if .alert_type == "PRIVILEGED_CERT_UNEXPECTED_IP" then "on listener \($d.listener // "?"), expected \(($d.expected_ips // $d.expectedIps // []) | tostring)"
+          elif .alert_type == "CERT_EXPIRING" then "expires \(($d.not_after // "")[0:16]) (within \($d.window_days) days)"
+          elif .alert_type == "CERT_EXPIRED" then "expired \(($d.not_after // "")[0:16])"
+          elif .alert_type == "DUPLICATE_CN_UNREGISTERED" then "\(($d.fingerprints // []) | length) certificates share this name, some not registered"
+          elif .alert_type == "OLD_CERT_REUSE" then "\($d.kind // "") certificate used at \(($d.used_at // "")[11:19])"
+          elif .alert_type == "RESERVED_IDENTITY_MISUSE" then "\($d.kind // "") \(($d.issuer_dn // "") | sub(",O=.*";""))"
+          elif .alert_type == "REVOKED_CERT_USED" then "revoked certificate presented"
+          else (($d.reason // ($d | tostring))[0:70]) end ) ] | @tsv' \
+      | sort | awk -F'\t' '{printf "%-30s %-25s %-6s %-13s %-5s %s\n",$1,$2,$3,$4,$5,$6}';;
+  wait-expired)
+    id="${2:?usage: inventory wait-expired <certificate>}"; f=$(fp "$id")
+    say "waiting for the inventory to mark $id EXPIRED (not after $(meta "$id" .notAfter)); nobody connects meanwhile"
+    # the inventory computes EXPIRED at query time; the CERT_EXPIRED alert comes from a periodic job a few seconds later
+    for _ in $(seq 1 48); do
+      days=$(curl -fsS "$COLLECTOR/certificates" | jq -r --arg f "$f" '.[] | select(.fingerprint_sha256==$f) | .remaining_days' | head -1)
+      alert=$(curl -fsS "$COLLECTOR/alerts?status=OPEN&limit=200" | jq -r --arg f "$f" '[.[] | select(.alert_type=="CERT_EXPIRED" and .fingerprint_sha256==$f)] | length')
+      [[ -n "$days" && "$days" -lt 0 && "${alert:-0}" -gt 0 ]] && { say "$id is EXPIRED in the inventory and alerted ($(date -u +%H:%M:%S))"; exit 0; }
+      sleep 5
+    done
+    die "$id is still not marked EXPIRED and alerted after 4 minutes (bin/status)";;
+  csv)
+    curl -fsS "$COLLECTOR/certificates.csv" -o "$STATE/certificate-inventory.csv" && say "written: state/certificate-inventory.csv ($(($(wc -l < "$STATE/certificate-inventory.csv")-1)) certificates)";;
+  *)
+    q=""; [[ -n "${1:-}" ]] && q="?principal=User:$1"
+    printf '%s%-27s %-6s %-15s %-20s %-27s %-8s %-12s %-18s %-8s%s\n' "$B" PRINCIPAL SERIAL "ISSUER CA" OWNER "SEEN FROM" EXPIRES REVOCATION ROTATION "LAST SEEN" "$OFF"
+    curl -fsS "$COLLECTOR/certificates$q" | jq -r 'sort_by(.principal, .serial_number) | .[] |
+      [ (.principal // ("(rejected) CN=" + (.cn // "?"))), .serial_number,
+        (.issuer_dn | sub("^CN=Example ";"") | sub(" CA.*";"") | sub("^CN=";"")),
+        (.owner // "-"), (.observed_ips // "-"),
+        (if .remaining_days < 0 then "EXPIRED" else (.remaining_days|tostring) + " days" end),
+        ({"REVOKED":"REVOKED","NOT_REVOKED_AS_OF_LAST_CHECK":"not revoked","UNKNOWN":"unknown","CRL_UNAVAILABLE":"CRL missing","CRL_STALE":"CRL stale","CRL_NOT_CONFIGURED":"no CRL"}[.revocation_status] // .revocation_status),
+        (.rotation_status | ascii_downcase), ((.last_seen // "")[11:19]) ] | @tsv' \
+      | awk -F'\t' '{printf "%-27s %-6s %-15s %-20s %-27s %-8s %-12s %-18s %-8s\n",$1,$2,$3,$4,$5,$6,$7,$8,$9}';;
+esac

@@ -1,0 +1,7 @@
+tenant: payments
+principals:
+  - name: payment-app
+    certificate-owner: payments-team
+    certificates: [payment-app]
+    produce: [payments.orders]
+    consume: [payments.orders]

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# rotate-broker01 : deploy the renewed broker01 certificate (same CN, new key and serial) and restart broker01,
+# as cp-ansible would do in a rolling restart. The stolen old keystore is not touched.
+source "$(dirname "$0")/lib.sh"
+d="$STATE/secrets/broker01"
+[[ -f "$d/keystore-old.p12" ]] || cp "$d/keystore.p12" "$d/keystore-old.p12"
+cp "$PKI_STATE/certs/broker01-v2/broker01-v2.p12" "$d/keystore.p12"
+printf '%sdeploying broker01-v2%s (serial %s) on broker01 and restarting it...\n' "$B" "$OFF" "$(meta broker01-v2 .serial)"
+dc restart broker01 >/dev/null 2>&1
+"$(dirname "$0")/wait-ready" 120 && say "broker01 is back with serial $(meta broker01-v2 .serial)"

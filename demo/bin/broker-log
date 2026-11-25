@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# broker-log [minutes] : the Certificate Guard decisions written by the brokers (default: last 3 minutes)
+source "$(dirname "$0")/lib.sh"
+m="${1:-3}"
+for n in broker01 broker02; do
+  docker logs --since "${m}m" "$(ctr $n)" 2>&1 | grep -E "ENFORCE: rejecting|TLS client certificate rejected|policy decision|marking established|policy loaded|CRL .* accepted|now denied" \
+    | sed -E "s/^\[([0-9-]+ [0-9:]+),[0-9]+\] [A-Z]+ /\1 $n  /; s/ \(io\.confluent\.csta\.certguard\.[^)]*\)$//" | awk '!seen[$0]++' | cut -c1-230
+done | sort | tail -25

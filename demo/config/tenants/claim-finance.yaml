@@ -1,0 +1,7 @@
+# Another team asks for the finance-app principal. Must be refused: it belongs to the finance tenant.
+tenant: payments
+principals:
+  - name: finance-app
+    certificate-owner: payments-team
+    certificates: [finance-app-rogue]
+    produce: [payments.orders]

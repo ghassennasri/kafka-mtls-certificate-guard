@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# steal <certificate> [host] : simulate the theft of a keystore and its password (default: copied to rogue-host)
+source "$(dirname "$0")/lib.sh"
+id="${1:?usage: steal <certificate> [host]}"; to="${2:-rogue-host}"
+src="$PKI_STATE/certs/$id/$id.p12"; [[ -f "$src" ]] || die "unknown certificate $id"
+d="$STATE/secrets/$to"
+cp "$src" "$d/$id.p12"
+pw=$(cat "$d/password.txt")
+# only the keystore changes: the truststore stays the shared one, so the thief trusts every broker like a normal client
+sed "s|^ssl.keystore.location=.*|ssl.keystore.location=/certguard/secrets/$id.p12|" \
+  "$STATE/secrets/rogue-host/finance-app-rogue.properties" > "$d/$id.properties"
+printf '%s%s now holds a copy of %s%s (CN=%s, private key + keystore password), as if copied from a backup or a disk.\n' "$B" "$to" "$id" "$OFF" "$(meta "$id" .cn)"
+note "  $to address: $(host_ip "$to")"

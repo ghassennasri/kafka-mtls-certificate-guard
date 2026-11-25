@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# cert <identity>... : show the public facts of certificates side by side (CN, serial, issuer, validity, fingerprints)
+source "$(dirname "$0")/lib.sh"
+[[ $# -ge 1 ]] || die "usage: cert <identity>... (e.g. cert finance-app-v1 finance-app-v2)"
+printf '%s%-20s %-22s %-7s %-26s %-12s %-18s %-18s%s\n' "$B" CERTIFICATE "SUBJECT CN" SERIAL ISSUER "EXPIRES" "SHA-256 (cert)" "SHA-256 (key)" "$OFF"
+for id in "$@"; do
+  revoked=""; [[ -f "$PKI_STATE/certs/$id/$id.revoked.json" ]] && revoked=" ${RED}(revoked)${OFF}"
+  printf '%-20s %-22s %-7s %-26s %-12s %-18s %-18s%s\n' "$id" "$(meta "$id" .cn)" "$(meta "$id" .serial)" \
+    "$(meta "$id" .issuer | sed -E 's/^CN=([^,]+).*/\1/')" "$(meta "$id" .notAfter | cut -c1-10)" \
+    "$(fp "$id" | cut -c1-16).." "$(meta "$id" .publicKeyFingerprintSha256 | cut -c1-16).." "$revoked"
+done

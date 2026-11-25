@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# acceptance : runs Q1 to Q4 without pauses and checks every expected result of the acceptance guide.
+# `make test` runs it on a fresh platform (after the unit tests). Output and results: state/acceptance/.
+source "$(dirname "$0")/lib.sh"
+dir="$STATE/acceptance"
+mkdir -p "$dir"
+results="$dir/results.tsv"; : > "$results"
+
+rc=0
+for q in q1-old-certificate q2-broker-certificate q3-duplicate-cn q4-certificate-inventory; do
+  AUTO=1 RESULTS_FILE="$results" "$DEMO/$q.sh" 2>&1 | tee "$dir/$q.log" || rc=1
+done
+
+printf '\n%sAcceptance summary%s\n' "$B" "$OFF"
+awk -F'\t' '
+  { q[$1] = 1; total[$1]++ }
+  $3 == "PASS"   { pass[$1]++ }
+  $3 == "MANUAL" { manual[$1]++; what[$1] = what[$1] (what[$1] ? "; " : "") $4 }
+  $3 == "FAIL"   { fail[$1]++; failed = failed sprintf("  %s step %s (%s): %s\n", $1, $2, $4, $5) }
+  END {
+    n = split("Q1 Q2 Q3 Q4", order, " ")
+    for (i = 1; i <= n; i++) { k = order[i]; if (!(k in q)) { printf "%-3s not run\n", k; continue }
+      auto = total[k] - manual[k]
+      printf "%-3s %d/%d steps as expected", k, pass[k], auto
+      if (manual[k]) printf ", %d to check by eye (%s)", manual[k], what[k]
+      printf "\n" }
+    if (failed != "") printf "\nNot as expected:\n%s", failed
+  }' "$results"
+fails=$(awk -F'\t' '$3 == "FAIL"' "$results" | wc -l | tr -d ' ')
+[[ $fails -eq 0 && $rc -eq 0 ]] || rc=1
+note "Full output: demo/state/acceptance/"
+exit $rc

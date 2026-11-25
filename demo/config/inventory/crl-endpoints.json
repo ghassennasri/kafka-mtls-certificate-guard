@@ -1,0 +1,5 @@
+[
+  {"issuerDn": "CN=Example Application CA,O=Example Corp,C=EU",    "url": "http://crl.example.test/app-ca.crl",   "issuerCertFile": "/pki/ca/app-ca.crt"},
+  {"issuerDn": "CN=Example Infrastructure CA,O=Example Corp,C=EU", "url": "http://crl.example.test/infra-ca.crl", "issuerCertFile": "/pki/ca/infra-ca.crt"},
+  {"issuerDn": "CN=Example Administration CA,O=Example Corp,C=EU", "url": "http://crl.example.test/admin-ca.crl", "issuerCertFile": "/pki/ca/admin-ca.crt"}
+]

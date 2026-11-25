@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# wait-ready [seconds] : wait until both brokers answer the platform team over the ADMIN listener
+source "$(dirname "$0")/lib.sh"
+timeout="${1:-180}"; start=$(date +%s)
+while true; do
+  n=$(admin_cli kafka-broker-api-versions 2>/dev/null | grep -cE "^broker0[12]\.example\.test:9095 \(id: 1[12]")
+  [[ "$n" -ge 2 ]] && { note "cluster ready ($(( $(date +%s) - start ))s): 2 brokers answer on the ADMIN listener"; exit 0; }
+  (( $(date +%s) - start > timeout )) && die "cluster not ready after ${timeout}s (bin/status, docker logs certguard-broker01)"
+  sleep 3
+done

@@ -1,0 +1,7 @@
+[
+  {"principal": "User:broker01.example.test",   "cn": "broker01.example.test",   "tenant": "platform", "owner": "kafka-platform-team", "identityType": "BROKER",     "expectedIps": ["172.28.0.11"], "reserved": true, "expectedIssuerDn": "CN=Example Infrastructure CA,O=Example Corp,C=EU"},
+  {"principal": "User:broker02.example.test",   "cn": "broker02.example.test",   "tenant": "platform", "owner": "kafka-platform-team", "identityType": "BROKER",     "expectedIps": ["172.28.0.12"], "reserved": true, "expectedIssuerDn": "CN=Example Infrastructure CA,O=Example Corp,C=EU"},
+  {"principal": "User:controller.example.test", "cn": "controller.example.test", "tenant": "platform", "owner": "kafka-platform-team", "identityType": "CONTROLLER", "expectedIps": ["172.28.0.21"], "reserved": true, "expectedIssuerDn": "CN=Example Infrastructure CA,O=Example Corp,C=EU"},
+  {"principal": "User:platform-admin",        "cn": "platform-admin",        "tenant": "platform", "owner": "kafka-platform-team", "identityType": "ADMIN",      "expectedIps": ["172.28.0.50"], "reserved": true, "expectedIssuerDn": "CN=Example Administration CA,O=Example Corp,C=EU"},
+  {"principal": "User:control-center",        "cn": "control-center",        "tenant": "platform", "owner": "kafka-platform-team", "identityType": "ADMIN",      "expectedIps": ["172.28.0.40"], "reserved": true, "expectedIssuerDn": "CN=Example Administration CA,O=Example Corp,C=EU"}
+]

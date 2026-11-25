@@ -1,0 +1,91 @@
+# Generic CA configuration used for the root and every intermediate.
+# Variables are provided through the environment by pki/scripts/*.sh
+#   CA_DIR, CA_NAME, CRL_URL, AIA_URL, CA_DEFAULT_DAYS, SAN
+[ ca ]
+default_ca = CA_default
+
+[ CA_default ]
+dir               = $ENV::CA_DIR
+certs             = $dir/certs
+new_certs_dir     = $dir/newcerts
+database          = $dir/index.txt
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+crl               = $dir/crl.pem
+private_key       = $dir/private/ca.key
+certificate       = $dir/ca.crt
+RANDFILE          = $dir/private/.rand
+default_md        = sha256
+default_days      = $ENV::CA_DEFAULT_DAYS
+default_crl_days  = 1
+preserve          = no
+policy            = policy_any
+unique_subject    = no
+copy_extensions   = none
+name_opt          = ca_default
+cert_opt          = ca_default
+crl_extensions    = crl_ext
+
+[ policy_any ]
+countryName            = optional
+organizationName       = optional
+organizationalUnitName = optional
+commonName             = supplied
+
+[ req ]
+distinguished_name = req_dn
+string_mask        = utf8only
+default_md         = sha256
+prompt             = no
+
+[ req_dn ]
+commonName = placeholder
+
+# ---- extensions ----------------------------------------------------------
+[ v3_root_ca ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints       = critical, CA:true
+keyUsage               = critical, digitalSignature, cRLSign, keyCertSign
+
+[ v3_intermediate_ca ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints       = critical, CA:true, pathlen:0
+keyUsage               = critical, digitalSignature, cRLSign, keyCertSign
+crlDistributionPoints  = URI:$ENV::CRL_URL
+authorityInfoAccess    = caIssuers;URI:$ENV::AIA_URL
+
+[ client_cert ]
+basicConstraints       = CA:FALSE
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = clientAuth
+crlDistributionPoints  = URI:$ENV::CRL_URL
+authorityInfoAccess    = caIssuers;URI:$ENV::AIA_URL
+subjectAltName         = $ENV::SAN
+
+[ server_cert ]
+basicConstraints       = CA:FALSE
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth
+crlDistributionPoints  = URI:$ENV::CRL_URL
+authorityInfoAccess    = caIssuers;URI:$ENV::AIA_URL
+subjectAltName         = $ENV::SAN
+
+# Machine identity used in both TLS roles (broker / controller): serverAuth + clientAuth
+[ machine_cert ]
+basicConstraints       = CA:FALSE
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth, clientAuth
+crlDistributionPoints  = URI:$ENV::CRL_URL
+authorityInfoAccess    = caIssuers;URI:$ENV::AIA_URL
+subjectAltName         = $ENV::SAN
+
+[ crl_ext ]
+authorityKeyIdentifier = keyid:always

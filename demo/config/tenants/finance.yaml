@@ -1,0 +1,8 @@
+# Tenant descriptor read by bin/onboard (an example structure: adapt it to your onboarding pipeline)
+tenant: finance
+principals:
+  - name: finance-app
+    certificate-owner: finance-team
+    certificates: [finance-app-v1, finance-app-v2]   # certificates the finance team declared to the platform team
+    produce: [finance.transactions]
+    consume: [finance.transactions]

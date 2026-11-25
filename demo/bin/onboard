@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# onboard <tenant.yaml> : what an onboarding pipeline (kafka-gitops or an internal portal, for example) does for a tenant
+#   1. refuses reserved machine/admin names and principals owned by another tenant
+#   2. checks that each declared certificate carries CN = principal and comes from the Application CA
+#   3. creates the tenant's topics and CN-based ACLs (prefix <tenant>. for topics, <tenant>- for consumer groups)
+#   4. registers owner, tenant and certificate fingerprints in the certificate inventory
+source "$(dirname "$0")/lib.sh"
+f="${1:?usage: onboard <tenant.yaml>}"; [[ -f "$f" ]] || die "no such file $f"
+REG="$STATE/tenants.json"; [[ -f "$REG" ]] || echo '{}' > "$REG"
+RESERVED='^(broker[0-9]+\.example\.test|controller\.example\.test|platform-admin|control-center)$'
+json=$(docker exec -i "$(ctr platform-admin)" bash -c 'cat > /tmp/tenant.yaml && java -jar /certguard/tools/demo-client.jar yaml-to-json /tmp/tenant.yaml' < "$f" 2>/dev/null) || die "cannot parse $f"
+tenant=$(jq -r .tenant <<<"$json")
+printf '%sonboarding tenant %s%s from %s\n' "$B" "$tenant" "$OFF" "$f"
+fail() { printf '  %s⛔ REFUSED%s %s\n' "$RED" "$OFF" "$*"; exit 1; }
+# validation first, nothing is created if one check fails
+while read -r p; do
+  name=$(jq -r .name <<<"$p")
+  [[ "$name" =~ $RESERVED ]] && fail "principal '$name' is a reserved Kafka machine or administrator identity"
+  owner=$(jq -r --arg n "$name" '.[$n] // empty' "$REG"); [[ -n "$owner" && "$owner" != "$tenant" ]] && fail "principal '$name' already belongs to tenant '$owner'"
+  for t in $(jq -r '(.produce // []) + (.consume // []) | .[]' <<<"$p"); do [[ "$t" == "$tenant".* ]] || fail "topic '$t' is outside the '$tenant.' namespace"; done
+  for c in $(jq -r '(.certificates // []) | .[]' <<<"$p"); do
+    [[ "$(meta "$c" .cn)" == "$name" ]] || fail "certificate $c has CN=$(meta "$c" .cn), expected $name"
+    [[ "$(meta "$c" .ca)" == app-ca ]] || fail "certificate $c is not issued by the Application CA"
+  done
+done < <(jq -c '.principals[]' <<<"$json")
+# provisioning
+while read -r p; do
+  name=$(jq -r .name <<<"$p"); owner=$(jq -r '."certificate-owner"' <<<"$p")
+  for t in $(jq -r '(.produce // []) + (.consume // []) | unique | .[]' <<<"$p"); do admin_cli kafka-topics --create --if-not-exists --topic "$t" --partitions 2 --replication-factor 2 >/dev/null 2>&1; done
+  for t in $(jq -r '(.produce // []) | .[]' <<<"$p"); do admin_cli kafka-acls --add --allow-principal "User:$name" --operation Write --operation Describe --topic "$t" >/dev/null 2>&1; done
+  for t in $(jq -r '(.consume // []) | .[]' <<<"$p"); do admin_cli kafka-acls --add --allow-principal "User:$name" --operation Read --operation Describe --topic "$t" >/dev/null 2>&1; done
+  admin_cli kafka-acls --add --allow-principal "User:$name" --operation Read --group "$tenant-" --resource-pattern-type prefixed >/dev/null 2>&1
+  certs=$(for c in $(jq -r '(.certificates // []) | .[]' <<<"$p"); do jq -n --arg f "$(fp "$c")" '{fingerprint:$f,status:"REGISTERED"}'; done | jq -s .)
+  curl -fsS -X POST "$COLLECTOR/identities" -H 'Content-Type: application/json' \
+    -d "$(jq -n --arg n "User:$name" --arg cn "$name" --arg t "$tenant" --arg o "$owner" --argjson c "$certs" '{principal:$n,cn:$cn,tenant:$t,owner:$o,identityType:"APPLICATION",expectedIps:[],reserved:false,certificates:$c}')" >/dev/null 2>&1 || true
+  jq --arg n "$name" --arg t "$tenant" '.[$n]=$t' "$REG" > "$REG.tmp" && mv "$REG.tmp" "$REG"
+  printf '  %s✅%s %s (owner %s): topics %s, ACLs created, certificates registered: %s\n' "$GRN" "$OFF" "$name" "$owner" \
+    "$(jq -r '(.produce // []) + (.consume // []) | unique | join(", ")' <<<"$p")" "$(jq -r '(.certificates // []) | join(", ")' <<<"$p")"
+done < <(jq -c '.principals[]' <<<"$json")

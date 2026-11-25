@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# admin <kafka-tool> [args] : run a Confluent CLI tool as the platform team (CN=platform-admin, ADMIN listener)
+# examples:  admin kafka-acls --list --topic finance.transactions
+#            admin kafka-topics --describe --topic finance.transactions
+#            admin kafka-metadata-quorum describe --status
+source "$(dirname "$0")/lib.sh"
+[[ $# -ge 1 ]] || die "usage: admin <kafka-tool> [args]"
+admin_cli "$@" 2>&1 | grep -vE "^\[|SLF4J|WARN|log4j"

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# live-producer <certificate> [topic] [seconds] : one long-lived producer connection sending 1 message per second
+# (kafka-verifiable-producer from the Confluent image). Shows what happens to an ALREADY CONNECTED client.
+source "$(dirname "$0")/lib.sh"
+id="${1:?usage: live-producer <certificate> [topic] [seconds]}"; topic="${2:-finance.transactions}"; secs="${3:-30}"
+h=$(home_of "$id"); [[ -n "$h" ]] || die "no host for $id"
+docker exec "$(ctr "$h")" bash -c "timeout $((secs+10)) kafka-verifiable-producer --bootstrap-server broker01.example.test:9093 --topic $topic \
+  --throughput 1 --max-messages $secs --acks -1 --producer.config /certguard/secrets/$id.properties 2>/dev/null | python3 -u /certguard/tools/live_format.py $id"

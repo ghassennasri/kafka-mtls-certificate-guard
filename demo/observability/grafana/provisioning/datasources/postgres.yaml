@@ -1,0 +1,25 @@
+# Grafana datasource provisioning: the certificate inventory database.
+# Grafana expands ${VAR} from the container environment but does NOT support shell-style defaults, so every
+# INVENTORY_PG_* variable below must be set (docker/compose.observability.yml sets them; the throwaway dev Grafana
+# sets INVENTORY_PG_HOST=host.docker.internal / INVENTORY_PG_PORT=55432 to reach a local dev postgres).
+apiVersion: 1
+
+datasources:
+  - name: InventoryPostgres
+    uid: inventory-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: ${INVENTORY_PG_HOST}:${INVENTORY_PG_PORT}
+    user: ${INVENTORY_PG_USER}
+    isDefault: true
+    editable: false
+    jsonData:
+      database: ${INVENTORY_PG_DATABASE}
+      sslmode: disable
+      postgresVersion: 1700
+      timescaledb: false
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: ${INVENTORY_PG_PASSWORD}

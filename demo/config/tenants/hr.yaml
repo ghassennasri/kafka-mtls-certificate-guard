@@ -1,0 +1,7 @@
+tenant: hr
+principals:
+  - name: hr-app
+    certificate-owner: hr-team
+    certificates: [hr-app]
+    produce: [hr.records]
+    consume: [hr.records]

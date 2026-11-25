@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# dc <docker compose args> : docker compose for this demo, with the demo password exported for interpolation
+source "$(dirname "$0")/lib.sh"
+dc "$@"

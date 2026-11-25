@@ -1,0 +1,2558 @@
+{
+  "uid": "certguard-center",
+  "title": "Certificate Security Center",
+  "description": "Global certificate inventory built from broker observation events (Certificate Guard).",
+  "tags": [
+    "certguard",
+    "mtls",
+    "certificates",
+    "overview"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Security Center",
+      "type": "link",
+      "url": "/d/certguard-center/certificate-security-center",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "title": "Alerts",
+      "type": "link",
+      "url": "/d/certguard-alerts/security-alerts",
+      "icon": "bell",
+      "keepTime": true
+    },
+    {
+      "title": "Rotation",
+      "type": "link",
+      "url": "/d/certguard-rotation/certificate-rotation",
+      "icon": "external link",
+      "keepTime": true
+    },
+    {
+      "title": "Infrastructure health",
+      "type": "link",
+      "url": "/d/certguard-health/infrastructure-health",
+      "icon": "info",
+      "keepTime": true
+    },
+    {
+      "title": "Inventory API",
+      "type": "link",
+      "url": "http://127.0.0.1:8080/api/v1/certificates",
+      "icon": "external link",
+      "targetBlank": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "principal",
+        "label": "Principal",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT principal FROM certificates WHERE principal IS NOT NULL ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-principal",
+          "rawSql": "SELECT DISTINCT principal FROM certificates WHERE principal IS NOT NULL ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "tenant",
+        "label": "Tenant",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT tenant FROM identities WHERE tenant IS NOT NULL ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-tenant",
+          "rawSql": "SELECT DISTINCT tenant FROM identities WHERE tenant IS NOT NULL ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "issuer",
+        "label": "Issuer",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT issuer_dn FROM certificates WHERE issuer_dn IS NOT NULL ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-issuer",
+          "rawSql": "SELECT DISTINCT issuer_dn FROM certificates WHERE issuer_dn IS NOT NULL ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "node",
+        "label": "Broker node",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT node_fqdn FROM certificate_sources WHERE node_fqdn <> '' ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-node",
+          "rawSql": "SELECT DISTINCT node_fqdn FROM certificate_sources WHERE node_fqdn <> '' ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "listener",
+        "label": "Listener",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT listener FROM certificate_sources WHERE listener <> '' ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-listener",
+          "rawSql": "SELECT DISTINCT listener FROM certificate_sources WHERE listener <> '' ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "source_ip",
+        "label": "Source IP",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "inventory-pg"
+        },
+        "definition": "SELECT DISTINCT host(source_ip) FROM certificate_sources ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "hide": 0,
+        "query": {
+          "refId": "var-source_ip",
+          "rawSql": "SELECT DISTINCT host(source_ip) FROM certificate_sources ORDER BY 1",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        },
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "revocation_status",
+        "label": "Revocation status",
+        "type": "custom",
+        "query": "REVOKED,NOT_REVOKED_AS_OF_LAST_CHECK,UNKNOWN,CRL_UNAVAILABLE,CRL_STALE,CRL_NOT_CONFIGURED",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "REVOKED",
+            "value": "REVOKED",
+            "selected": false
+          },
+          {
+            "text": "NOT_REVOKED_AS_OF_LAST_CHECK",
+            "value": "NOT_REVOKED_AS_OF_LAST_CHECK",
+            "selected": false
+          },
+          {
+            "text": "UNKNOWN",
+            "value": "UNKNOWN",
+            "selected": false
+          },
+          {
+            "text": "CRL_UNAVAILABLE",
+            "value": "CRL_UNAVAILABLE",
+            "selected": false
+          },
+          {
+            "text": "CRL_STALE",
+            "value": "CRL_STALE",
+            "selected": false
+          },
+          {
+            "text": "CRL_NOT_CONFIGURED",
+            "value": "CRL_NOT_CONFIGURED",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "expiry_bucket",
+        "label": "Expiry bucket",
+        "type": "custom",
+        "query": "EXPIRED,1_DAY,7_DAYS,15_DAYS,30_DAYS,60_DAYS,90_DAYS,OVER_90_DAYS",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "EXPIRED",
+            "value": "EXPIRED",
+            "selected": false
+          },
+          {
+            "text": "1_DAY",
+            "value": "1_DAY",
+            "selected": false
+          },
+          {
+            "text": "7_DAYS",
+            "value": "7_DAYS",
+            "selected": false
+          },
+          {
+            "text": "15_DAYS",
+            "value": "15_DAYS",
+            "selected": false
+          },
+          {
+            "text": "30_DAYS",
+            "value": "30_DAYS",
+            "selected": false
+          },
+          {
+            "text": "60_DAYS",
+            "value": "60_DAYS",
+            "selected": false
+          },
+          {
+            "text": "90_DAYS",
+            "value": "90_DAYS",
+            "selected": false
+          },
+          {
+            "text": "OVER_90_DAYS",
+            "value": "OVER_90_DAYS",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Global overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Discovered certificates",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Unique principals",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT v.principal) FROM v_certificate_inventory v WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Unique source IPs",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT s.source_ip) FROM certificate_sources s JOIN v_certificate_inventory v ON v.fingerprint_sha256 = s.fingerprint_sha256 WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Application certs",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.certificate_type = 'APPLICATION' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Broker / controller certs",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.certificate_type IN ('BROKER','CONTROLLER') AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Unknown type (unregistered)",
+      "description": "Certificates whose principal is not in the identity registry",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.certificate_type = 'UNKNOWN' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Expired",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.expiry_bucket = 'EXPIRED' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Expiring <= 7 d",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.not_after > now() AND v.not_after <= now() + interval '7 days' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Expiring <= 15 d",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.not_after > now() AND v.not_after <= now() + interval '15 days' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Expiring <= 30 d",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.not_after > now() AND v.not_after <= now() + interval '30 days' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Expiring <= 60 d",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.not_after > now() AND v.not_after <= now() + interval '60 days' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "light-yellow",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Revoked",
+      "description": "Only set from a validated CRL of the right issuer",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.revocation_status = 'REVOKED' AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Unknown revocation status",
+      "description": "UNKNOWN, CRL_UNAVAILABLE, CRL_STALE or CRL_NOT_CONFIGURED",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM v_certificate_inventory v WHERE v.revocation_status IN ('UNKNOWN','CRL_UNAVAILABLE','CRL_STALE','CRL_NOT_CONFIGURED') AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Unexpected-IP alerts open",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM security_alerts WHERE status = 'OPEN' AND alert_type = 'PRIVILEGED_CERT_UNEXPECTED_IP'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Duplicate-CN alerts open",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM security_alerts WHERE status = 'OPEN' AND alert_type = 'DUPLICATE_CN_UNREGISTERED'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Rejected auth attempts (24h)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(sum(count), 0) FROM certificate_observations WHERE event_type = 'REJECTED' AND observed_at > now() - interval '24 hours'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "About this view",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 3
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Recently observed** = `last_seen` within `RECENT_WINDOW_SECONDS` (default 120 s). Connection close is not observable through the broker extension points, so this dashboard never claims a certificate is *connected*.  \n**Revocation status** is only ever `REVOKED` / `NOT_REVOKED_AS_OF_LAST_CHECK` after a CRL from the configured issuer was fetched, signature-verified and found fresh; everything else is `UNKNOWN`, `CRL_UNAVAILABLE`, `CRL_STALE` or `CRL_NOT_CONFIGURED`.  \n`last_policy_decision` is the last Certificate Guard decision a broker reported for the certificate (reported in observe mode too). Click a fingerprint to open the certificate detail. Use *Inspect > Data > Download CSV* on the table, or `GET /api/v1/certificates.csv` on the inventory service, for exports."
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Expiration distribution",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "bargauge",
+      "title": "Certificates by expiry bucket",
+      "description": "remaining lifetime computed with now(), so it moves without new events",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT b.bucket AS \"bucket\", count(v.fingerprint_sha256) AS \"certificates\"\nFROM unnest(ARRAY['EXPIRED','1_DAY','7_DAYS','15_DAYS','30_DAYS','60_DAYS','90_DAYS','OVER_90_DAYS']) WITH ORDINALITY AS b(bucket, ord)\nLEFT JOIN v_certificate_inventory v ON v.expiry_bucket = b.bucket AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)'\nGROUP BY b.bucket, b.ord ORDER BY b.ord",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 16,
+        "maxVizHeight": 300
+      }
+    },
+    {
+      "id": 21,
+      "type": "piechart",
+      "title": "Certificates by type",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 13,
+        "w": 7,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.certificate_type AS type, count(*) AS certificates FROM v_certificate_inventory v WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)' GROUP BY 1 ORDER BY 1",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value"
+          ],
+          "showLegend": true
+        },
+        "displayLabels": [
+          "percent"
+        ],
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "piechart",
+      "title": "Certificates by revocation status",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 13,
+        "w": 7,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.revocation_status AS status, count(*) AS certificates FROM v_certificate_inventory v WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)' GROUP BY 1 ORDER BY 1",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value"
+          ],
+          "showLegend": true
+        },
+        "displayLabels": [
+          "percent"
+        ],
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "type": "row",
+      "title": "Certificate inventory",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 24,
+      "type": "table",
+      "title": "Certificate inventory (v_certificate_inventory)",
+      "description": "All columns of the inventory view. Filters come from the dashboard variables.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT principal, cn, tenant, owner, certificate_type, issuer_dn, serial_number, fingerprint_sha256, public_key_fingerprint_sha256, not_before, not_after, remaining_days, expiry_bucket, revocation_status, lifecycle_status, last_policy_decision, rotation_status, registration_status, active_recently AS recently_observed, first_seen, last_seen, observation_count, observed_ips, observed_brokers, listeners, last_outcome, open_alerts, open_alert_types, identity_status, sans, subject_dn, serial_number_hex, public_key_algorithm, public_key_size, signature_algorithm, key_usage, extended_key_usage, crl_distribution_points, revocation_source, revocation_date, revocation_reason, revocation_last_checked, crl_number, retired_at, valid_until_overlap, registered_principals, last_policy_mode, last_policy_version, last_policy_rule FROM v_certificate_inventory v WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)' ORDER BY v.principal NULLS LAST, v.cn, v.not_before DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "revocation_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REVOKED": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "REVOKED"
+                      },
+                      "NOT_REVOKED_AS_OF_LAST_CHECK": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "NOT_REVOKED_AS_OF_LAST_CHECK"
+                      },
+                      "UNKNOWN": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "UNKNOWN"
+                      },
+                      "CRL_UNAVAILABLE": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "CRL_UNAVAILABLE"
+                      },
+                      "CRL_STALE": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "CRL_STALE"
+                      },
+                      "CRL_NOT_CONFIGURED": {
+                        "color": "dark-yellow",
+                        "index": 5,
+                        "text": "CRL_NOT_CONFIGURED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rotation_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CURRENT": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "CURRENT"
+                      },
+                      "SINGLE": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "SINGLE"
+                      },
+                      "OVERLAP": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "OVERLAP"
+                      },
+                      "SUPERSEDED": {
+                        "color": "orange",
+                        "index": 3,
+                        "text": "SUPERSEDED"
+                      },
+                      "RETIRED": {
+                        "color": "dark-red",
+                        "index": 4,
+                        "text": "RETIRED"
+                      },
+                      "UNREGISTERED": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "UNREGISTERED"
+                      },
+                      "UNEXPECTED_ISSUER": {
+                        "color": "red",
+                        "index": 6,
+                        "text": "UNEXPECTED_ISSUER"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lifecycle_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ACTIVE": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "ACTIVE"
+                      },
+                      "RETIRED": {
+                        "color": "dark-red",
+                        "index": 1,
+                        "text": "RETIRED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "registration_status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "REGISTERED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "REGISTERED"
+                      },
+                      "UNREGISTERED": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "UNREGISTERED"
+                      },
+                      "RETIRED": {
+                        "color": "dark-red",
+                        "index": 2,
+                        "text": "RETIRED"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "expiry_bucket"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "EXPIRED": {
+                        "color": "dark-red",
+                        "index": 0,
+                        "text": "EXPIRED"
+                      },
+                      "1_DAY": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "1_DAY"
+                      },
+                      "7_DAYS": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "7_DAYS"
+                      },
+                      "15_DAYS": {
+                        "color": "dark-yellow",
+                        "index": 3,
+                        "text": "15_DAYS"
+                      },
+                      "30_DAYS": {
+                        "color": "yellow",
+                        "index": 4,
+                        "text": "30_DAYS"
+                      },
+                      "60_DAYS": {
+                        "color": "light-yellow",
+                        "index": 5,
+                        "text": "60_DAYS"
+                      },
+                      "90_DAYS": {
+                        "color": "light-green",
+                        "index": 6,
+                        "text": "90_DAYS"
+                      },
+                      "OVER_90_DAYS": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "OVER_90_DAYS"
+                      },
+                      "UNKNOWN": {
+                        "color": "text",
+                        "index": 8,
+                        "text": "UNKNOWN"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "certificate_type"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "APPLICATION": {
+                        "color": "blue",
+                        "index": 0,
+                        "text": "APPLICATION"
+                      },
+                      "BROKER": {
+                        "color": "purple",
+                        "index": 1,
+                        "text": "BROKER"
+                      },
+                      "CONTROLLER": {
+                        "color": "dark-purple",
+                        "index": 2,
+                        "text": "CONTROLLER"
+                      },
+                      "ADMIN": {
+                        "color": "dark-orange",
+                        "index": 3,
+                        "text": "ADMIN"
+                      },
+                      "UNKNOWN": {
+                        "color": "text",
+                        "index": 4,
+                        "text": "UNKNOWN"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_outcome"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ACCEPTED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "ACCEPTED"
+                      },
+                      "REJECTED": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "REJECTED"
+                      },
+                      "DENIED_POLICY": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "DENIED_POLICY"
+                      },
+                      "ALLOWED_POLICY": {
+                        "color": "light-green",
+                        "index": 3,
+                        "text": "ALLOWED_POLICY"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "recently_observed"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "true"
+                      },
+                      "false": {
+                        "color": "text",
+                        "index": 1,
+                        "text": "false"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "remaining_days"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "dark-red",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "orange",
+                      "value": 8
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 31
+                    },
+                    {
+                      "color": "green",
+                      "value": 61
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "open_alerts"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open certificate detail",
+                    "url": "/d/certguard-detail/certificate-detail?var-fingerprint=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "public_key_fingerprint_sha256"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "issuer_dn"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "principal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cn"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "remaining_days"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 25,
+      "type": "table",
+      "title": "Certificates per principal",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT v.principal, count(*) AS certificates, count(*) FILTER (WHERE v.lifecycle_status = 'ACTIVE') AS active, count(*) FILTER (WHERE v.rotation_status = 'SUPERSEDED') AS superseded,\n       count(*) FILTER (WHERE v.registration_status <> 'REGISTERED') AS unregistered, string_agg(DISTINCT v.observed_ips, ', ') AS observed_ips, max(v.last_seen) AS last_seen\nFROM v_certificate_inventory v WHERE v.principal IS NOT NULL AND COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)' GROUP BY v.principal ORDER BY certificates DESC, v.principal",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "superseded"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unregistered"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    },
+    {
+      "id": 26,
+      "type": "table",
+      "title": "Observed source IPs",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "inventory-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 41,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "inventory-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT host(s.source_ip) AS source_ip, count(DISTINCT s.fingerprint_sha256) AS certificates, string_agg(DISTINCT COALESCE(v.principal, '?'), ', ') AS principals,\n       string_agg(DISTINCT s.node_fqdn, ', ') AS brokers, string_agg(DISTINCT s.listener, ', ') AS listeners, sum(s.observation_count) AS observations, max(s.last_seen) AS last_seen\nFROM certificate_sources s JOIN v_certificate_inventory v ON v.fingerprint_sha256 = s.fingerprint_sha256 WHERE COALESCE(v.principal,'') ~ '^(${principal:regex})$' AND COALESCE(v.tenant,'') ~ '^(${tenant:regex})$' AND COALESCE(v.issuer_dn,'') ~ '^(${issuer:regex})$' AND v.revocation_status ~ '^(${revocation_status:regex})$' AND v.expiry_bucket ~ '^(${expiry_bucket:regex})$' AND COALESCE(v.observed_brokers,'') ~ '(^|, )(${node:regex})(, |$)' AND COALESCE(v.listeners,'') ~ '(^|, )(${listener:regex})(, |$)' AND COALESCE(v.observed_ips,'') ~ '(^|, )(${source_ip:regex})(, |$)' GROUP BY 1 ORDER BY last_seen DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": true,
+            "minWidth": 50
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        },
+        "sortBy": []
+      }
+    }
+  ]
+}
