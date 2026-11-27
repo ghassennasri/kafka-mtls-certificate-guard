@@ -15,6 +15,9 @@ import java.util.Map;
  * <pre>
  *   tls-probe   --host H --port P --keystore KS --truststore TS --password-file F [--force-client-cert] [--api-versions]
  *   produce     --props FILE --bootstrap HOST:PORT --topic T [--count N] [--max-block-ms MS]
+ *   tls-bench   --host H --port P --keystore KS --truststore TS --password-file F [--count N] [--threads T]
+ *               [--protocol TLSv1.2|TLSv1.3] [--resume] [--keep-open] [--force-client-cert] [--api-versions]
+ *   jmx         --host H [--port 9999] [--gc]   heap of a broker JVM (and the observability counters) over JMX
  *   yaml-to-json FILE
  * </pre>
  */
@@ -36,6 +39,8 @@ public final class DemoClient {
             switch (argv[0]) {
                 case "tls-probe": exit = TlsProbe.run(args, result); break;
                 case "produce": exit = Produce.run(args, result); break;
+                case "tls-bench": exit = TlsBench.run(args, result); break;
+                case "jmx": exit = JmxHeap.run(args, result); break;
                 default: usage(); exit = 2;
             }
         } catch (Exception e) {
@@ -73,6 +78,7 @@ public final class DemoClient {
     private static void usage() {
         System.err.println("usage: demo-client tls-probe --host H --port P --keystore KS --truststore TS --password-file F [--force-client-cert] [--api-versions]\n"
                 + "       demo-client produce --props FILE --bootstrap HOST:PORT --topic T [--count N] [--max-block-ms MS]\n"
+                + "       demo-client tls-bench --host H --port P --keystore KS --truststore TS --password-file F [--count N] [--threads T] [--protocol P] [--resume] [--keep-open] [--force-client-cert] [--api-versions]\n"
                 + "       demo-client yaml-to-json FILE");
     }
 }

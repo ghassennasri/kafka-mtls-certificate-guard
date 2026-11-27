@@ -105,8 +105,10 @@ CREATE TABLE IF NOT EXISTS certificate_observations (
   count               integer NOT NULL DEFAULT 1,
   fingerprint_sha256  text REFERENCES certificates(fingerprint_sha256),
   chain               jsonb,
-  metrics             jsonb        -- EXTENSION_HEALTH payload
+  metrics             jsonb,       -- EXTENSION_HEALTH payload
+  claimed_principal   text         -- observation-only examples: identity a certificate claims, not an authenticated principal
 );
+ALTER TABLE certificate_observations ADD COLUMN IF NOT EXISTS claimed_principal text;
 CREATE UNIQUE INDEX IF NOT EXISTS certificate_observations_event_id_uq ON certificate_observations(event_id);
 CREATE INDEX IF NOT EXISTS certificate_observations_fp_time_idx   ON certificate_observations(fingerprint_sha256, observed_at DESC);
 CREATE INDEX IF NOT EXISTS certificate_observations_time_idx      ON certificate_observations(observed_at DESC);

@@ -1,0 +1,126 @@
+# Observation-only profile of the demonstration platform, applied on top of demo/docker-compose.yml.
+#
+# The controller and both brokers get a complete environment of their own (!override), so nothing of Certificate
+# Guard is left: no certguard.* enforcement setting, no policy file, and /certguard/ext holds only
+# certguard-observability.jar. Kafka authenticates exactly as configured below; the two observation-only examples
+# report what they see to the inventory service. OBS_PRINCIPAL_BUILDER_CLASS / OBS_SSL_ENGINE_FACTORY_CLASS select one
+# of four configurations (tests/profile.sh): both examples, principal builder only, SSL engine factory only, native.
+# The inventory service, PostgreSQL, the CRL server and Grafana are the base file's, unchanged.
+
+x-kafka: &kafka
+  CLUSTER_ID: Y2VydGd1YXJkLWRlbW83OQ
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller.example.test:9096
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  # --- TLS: own keystore + per-listener trust (as in the base file) ---
+  KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/keystore.p12
+  KAFKA_SSL_KEYSTORE_PASSWORD: ${DEMO_PASSWORD:?run make setup first}
+  KAFKA_SSL_KEY_PASSWORD: ${DEMO_PASSWORD}
+  KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+  KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-infra-ca.p12
+  KAFKA_SSL_TRUSTSTORE_PASSWORD: ${DEMO_PASSWORD}
+  KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
+  KAFKA_SSL_CLIENT_AUTH: required
+  KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: https
+  KAFKA_LISTENER_NAME_CONTROLLER_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-infra-ca.p12
+  # --- identity model: Kafka principal = certificate CN ---
+  KAFKA_SSL_PRINCIPAL_MAPPING_RULES: RULE:^CN=([^,]+).*$$/$$1/,DEFAULT
+  KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+  KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+  KAFKA_SUPER_USERS: User:broker01.example.test;User:broker02.example.test;User:controller.example.test;User:platform-admin;User:control-center
+  # --- observation-only examples (examples/certificate-observability) ---
+  CLASSPATH: /certguard/ext/*
+  KAFKA_PRINCIPAL_BUILDER_CLASS: ${OBS_PRINCIPAL_BUILDER_CLASS:-io.confluent.csta.certguard.observability.CertificateObservabilityPrincipalBuilder}
+  KAFKA_SSL_ENGINE_FACTORY_CLASS: ${OBS_SSL_ENGINE_FACTORY_CLASS:-io.confluent.csta.certguard.observability.CertificateObservabilitySslEngineFactory}
+  KAFKA_CERTGUARD_OBSERVABILITY_COLLECTOR_URL: http://inventory:8080/api/v1/events
+  KAFKA_CERTGUARD_OBSERVABILITY_EXPORTER: ${OBS_EXPORTER:-http}
+  KAFKA_CERTGUARD_OBSERVABILITY_QUEUE_CAPACITY: ${OBS_QUEUE_CAPACITY:-10000}
+  KAFKA_CERTGUARD_OBSERVABILITY_HEALTH_INTERVAL_MS: 10000
+  KAFKA_CERTGUARD_OBSERVABILITY_FAILURES_MAX_PER_SECOND: 100
+  KAFKA_CERTGUARD_OBSERVABILITY_FAILURES_AGGREGATION_WINDOW_MS: ${OBS_FAILURE_WINDOW_MS:-10000}   # 60000 by default; shorter for the demo
+  KAFKA_LISTENER_NAME_CONTROLLER_CERTGUARD_OBSERVABILITY_LISTENER_NAME: CONTROLLER
+  # --- small cluster (2 brokers) ---
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+  KAFKA_CONFLUENT_LICENSE_TOPIC_REPLICATION_FACTOR: 2
+  KAFKA_CONFLUENT_BALANCER_ENABLE: "false"
+  KAFKA_CONFLUENT_TELEMETRY_ENABLED: "false"
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_LOG4J_LOGGERS: kafka.authorizer.logger=INFO,io.confluent.csta.certguard=INFO
+  KAFKA_HEAP_OPTS: -Xms384m -Xmx768m
+  KAFKA_JMX_PORT: 9999                 # demo network only, no authentication: read by the overhead measurements
+
+x-broker: &broker
+  <<: *kafka
+  KAFKA_PROCESS_ROLES: broker
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CLIENT:SSL,INTERNAL:SSL,ADMIN:SSL,CONTROLLER:SSL
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LISTENER_NAME_CLIENT_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-app-ca.p12
+  KAFKA_LISTENER_NAME_INTERNAL_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-infra-ca.p12
+  KAFKA_LISTENER_NAME_ADMIN_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-admin-ca.p12
+  KAFKA_LISTENER_NAME_CLIENT_CERTGUARD_OBSERVABILITY_LISTENER_NAME: CLIENT
+  KAFKA_LISTENER_NAME_INTERNAL_CERTGUARD_OBSERVABILITY_LISTENER_NAME: INTERNAL
+  KAFKA_LISTENER_NAME_ADMIN_CERTGUARD_OBSERVABILITY_LISTENER_NAME: ADMIN
+  # --- Confluent Metrics Reporter for Control Center (7.9.x; removed by docker-compose.cp8.yml) ---
+  KAFKA_METRIC_REPORTERS: io.confluent.metrics.reporter.ConfluentMetricsReporter
+  CONFLUENT_METRICS_ENABLE: "true"
+  CONFLUENT_METRICS_REPORTER_BOOTSTRAP_SERVERS: broker01.example.test:9094,broker02.example.test:9094
+  CONFLUENT_METRICS_REPORTER_TOPIC_REPLICAS: 2
+  CONFLUENT_METRICS_REPORTER_SECURITY_PROTOCOL: SSL
+  CONFLUENT_METRICS_REPORTER_SSL_KEYSTORE_TYPE: PKCS12
+  CONFLUENT_METRICS_REPORTER_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/keystore.p12
+  CONFLUENT_METRICS_REPORTER_SSL_KEYSTORE_PASSWORD: ${DEMO_PASSWORD}
+  CONFLUENT_METRICS_REPORTER_SSL_KEY_PASSWORD: ${DEMO_PASSWORD}
+  CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_TYPE: PKCS12
+  CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/truststore-shared.p12
+  CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_PASSWORD: ${DEMO_PASSWORD}
+  CONFLUENT_SUPPORT_CUSTOMER_ID: anonymous
+
+services:
+  controller:
+    environment: !override
+      <<: *kafka
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SSL
+      KAFKA_LISTENERS: CONTROLLER://controller.example.test:9096
+      KAFKA_CERTGUARD_OBSERVABILITY_NODE_FQDN: controller.example.test
+      KAFKA_JMX_HOSTNAME: controller.example.test
+      HEALTH_HOST: 172.28.0.21
+      HEALTH_PORT: 9096
+    volumes: !override
+      - ./state/secrets/controller:/etc/kafka/secrets:ro
+      - controller-data:/var/lib/kafka/data
+      - ./ext-observability:/certguard/ext:ro
+
+  broker01:
+    environment: !override
+      <<: *broker
+      KAFKA_NODE_ID: 11
+      KAFKA_LISTENERS: CLIENT://broker01.example.test:9093,INTERNAL://broker01.example.test:9094,ADMIN://broker01.example.test:9095
+      KAFKA_ADVERTISED_LISTENERS: CLIENT://broker01.example.test:9093,INTERNAL://broker01.example.test:9094,ADMIN://broker01.example.test:9095
+      KAFKA_CERTGUARD_OBSERVABILITY_NODE_FQDN: broker01.example.test
+      KAFKA_JMX_HOSTNAME: broker01.example.test
+      HEALTH_HOST: 172.28.0.11
+      HEALTH_PORT: 9094
+    volumes: !override
+      - ./state/secrets/broker01:/etc/kafka/secrets:ro
+      - ./state/secrets/broker01:/certguard/secrets:ro
+      - broker01-data:/var/lib/kafka/data
+      - ./ext-observability:/certguard/ext:ro
+
+  broker02:
+    environment: !override
+      <<: *broker
+      KAFKA_NODE_ID: 12
+      KAFKA_LISTENERS: CLIENT://broker02.example.test:9093,INTERNAL://broker02.example.test:9094,ADMIN://broker02.example.test:9095
+      KAFKA_ADVERTISED_LISTENERS: CLIENT://broker02.example.test:9093,INTERNAL://broker02.example.test:9094,ADMIN://broker02.example.test:9095
+      KAFKA_CERTGUARD_OBSERVABILITY_NODE_FQDN: broker02.example.test
+      KAFKA_JMX_HOSTNAME: broker02.example.test
+      HEALTH_HOST: 172.28.0.12
+      HEALTH_PORT: 9094
+    volumes: !override
+      - ./state/secrets/broker02:/etc/kafka/secrets:ro
+      - broker02-data:/var/lib/kafka/data
+      - ./ext-observability:/certguard/ext:ro

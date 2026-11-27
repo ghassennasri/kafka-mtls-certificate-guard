@@ -9,10 +9,14 @@
 #   make down       stop the platform (keeps its data)
 #   make reset      delete keys, data and policy, then start a fresh platform
 #   make clean      stop the platform, delete its data and the build output
+#   make obs-up     observation-only examples: PROFILE=both|principal-builder|ssl-engine-factory|native CP=7.9.11|8.4.1
+#   make obs-test   their acceptance tests; make obs-bench their overhead measurements (examples/certificate-observability)
 SHELL     := /bin/bash
 ROOT      := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 DEMO      := $(ROOT)/demo
 EXT       := $(DEMO)/ext
+OBS_EXT   := $(DEMO)/ext-observability
+OBS       := $(ROOT)/examples/certificate-observability
 MVN_IMAGE := maven:3.9.11-eclipse-temurin-17
 
 # On macOS, use a JDK 17 for Maven when JAVA_HOME is not set.
@@ -30,7 +34,7 @@ define mvn
 	fi
 endef
 
-.PHONY: setup preflight build unit-test pki up down reset status q1 q2 q3 q4 test acceptance clean
+.PHONY: setup preflight build unit-test pki up down reset status q1 q2 q3 q4 test acceptance clean obs-up obs-test obs-bench
 
 setup: preflight build pki
 
@@ -50,11 +54,13 @@ build:
 	@cp java/certguard-broker/target/certguard-broker-*.jar "$(EXT)/"
 	@cp java/certguard-inventory/target/certguard-inventory.jar java/demo-client/target/demo-client.jar \
 	    demo/tools/live_format.py "$(EXT)/tools/"
-	@echo "built: $$(cd "$(EXT)" && ls *.jar tools/*.jar | tr '\n' ' ')"
+	@mkdir -p "$(OBS_EXT)" && rm -f "$(OBS_EXT)"/*.jar
+	@cp examples/certificate-observability/target/certguard-observability-*.jar "$(OBS_EXT)/"
+	@echo "built: $$(cd "$(EXT)" && ls *.jar tools/*.jar | tr '\n' ' ')$$(cd "$(OBS_EXT)" && ls *.jar)"
 
 unit-test:
 	@$(call mvn,test)
-	@cat java/*/target/surefire-reports/*.txt | awk '/Tests run/ {t+=$$3; f+=$$5; e+=$$7} END {printf "unit tests: %d run, %d failures, %d errors\n", t, f, e}'
+	@cat java/*/target/surefire-reports/*.txt examples/*/target/surefire-reports/*.txt | awk '/Tests run/ {t+=$$3; f+=$$5; e+=$$7} END {printf "unit tests: %d run, %d failures, %d errors\n", t, f, e}'
 
 pki:
 	@cd "$(DEMO)" && pki/scripts/generate-demo.sh >/dev/null && \
@@ -92,7 +98,20 @@ acceptance:
 	@$(MAKE) --no-print-directory reset
 	@demo/bin/acceptance
 
+# Observation-only examples (examples/certificate-observability): PROFILE=both|principal-builder|ssl-engine-factory|native,
+# CP=7.9.11|8.4.1. The Kafka nodes are recreated with the selected profile; the inventory and its data are kept.
+PROFILE ?= both
+CP      ?= 7.9.11
+obs-up:
+	@$(OBS)/tests/profile.sh $(PROFILE) $(CP)
+
+obs-test:
+	@$(OBS)/tests/acceptance.sh $(CP)
+
+obs-bench:
+	@$(OBS)/tests/benchmark.sh $(CP)
+
 clean:
 	@cd "$(DEMO)" && { bin/dc down -v --remove-orphans >/dev/null 2>&1 || true; }
-	@rm -rf "$(DEMO)/state" "$(EXT)"
+	@rm -rf "$(DEMO)/state" "$(EXT)" "$(OBS_EXT)"
 	@$(call mvn,clean)

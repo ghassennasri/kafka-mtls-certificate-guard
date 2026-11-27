@@ -21,6 +21,8 @@
     <module>certguard-broker</module>     <!-- the jar deployed on brokers and controllers -->
     <module>certguard-inventory</module>  <!-- the certificate inventory service -->
     <module>demo-client</module>          <!-- the client tool used by the demonstration scripts -->
+    <!-- observation-only reference examples, independent of certguard-broker (see examples/certificate-observability) -->
+    <module>../examples/certificate-observability</module>
   </modules>
 
   <properties>

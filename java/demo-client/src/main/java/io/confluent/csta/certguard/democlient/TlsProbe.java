@@ -79,7 +79,7 @@ final class TlsProbe {
     }
 
     /** Sends ApiVersionsRequest v0 (API key 18) and reads the beginning of the response. */
-    private static Map<String, Object> apiVersions(SSLSocket s) {
+    static Map<String, Object> apiVersions(SSLSocket s) {
         Map<String, Object> r = new LinkedHashMap<>();
         try {
             DataOutputStream out = new DataOutputStream(s.getOutputStream());
@@ -107,7 +107,7 @@ final class TlsProbe {
         return r;
     }
 
-    private static SSLContext context(Path keystore, Path truststore, char[] pw, boolean forceClientCert) throws Exception {
+    static SSLContext context(Path keystore, Path truststore, char[] pw, boolean forceClientCert) throws Exception {
         KeyStore ks = KeyStore.getInstance("PKCS12");
         try (InputStream in = Files.newInputStream(keystore)) { ks.load(in, pw); }
         KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());

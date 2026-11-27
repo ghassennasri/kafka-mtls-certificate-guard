@@ -1869,7 +1869,7 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT $__timeGroupAlias(observed_at, '5m'), node_fqdn AS metric, sum(count) AS rejected FROM certificate_observations WHERE event_type = 'REJECTED' AND $__timeFilter(observed_at) GROUP BY 1, 2 ORDER BY 1",
+          "rawSql": "SELECT $__timeGroupAlias(observed_at, '5m'), node_fqdn AS metric, sum(count) AS rejected FROM certificate_observations WHERE event_type IN ('REJECTED','CERTIFICATE_VALIDATION_FAILED') AND $__timeFilter(observed_at) GROUP BY 1, 2 ORDER BY 1",
           "format": "time_series"
         }
       ],

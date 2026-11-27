@@ -1,28 +1,15 @@
-# Demonstration and acceptance guide
+# Laboratory Demonstration
 
-Confluent Platform 7.9.11, KRaft, mutual TLS everywhere, Control Center.
+Four scenarios, one per question, run on a small Confluent Platform 7.9.11 cluster: KRaft, mTLS on every listener,
+Control Center. Each step lists its commands and the expected observation, and checks that observation
+automatically. A successful run shows the behaviour under these laboratory conditions only. It does not show that the
+mechanism is ready for production ([limitations and supportability](../README.md#limitations-and-supportability)).
 
-This guide shows, on a small laboratory platform, how to answer four questions about client certificates. Each
-answer is a set of commands you run live and a list of results you can check, one by one. Every step also checks its
-own result automatically, and `make test` runs the whole guide without pauses.
+The identity model stays the same throughout: the certificate CN is the Kafka principal, ACLs name principals, and no
+client changes its configuration. The scenarios use the enforcement examples ([architecture](architecture.md#2-a-certificate-security-enforcement-examples)).
+The observation-only examples have their own scenarios ([`make obs-test`](../examples/certificate-observability/README.md#tests-and-results)).
 
-The identity model does not change. The certificate CN is still the Kafka principal. ACLs still name the principal.
-No application changes its configuration.
-
-## What you will see
-
-| Question | Solution shown | Type |
-|---|---|---|
-| **Q1** Can the cluster accept only the new certificate after a rotation? | A. The platform team blocks the old certificate itself. B. The CA revokes it and the brokers enforce the signed CRL, including on clients already connected. | Certificate Guard |
-| **Q2** Can a broker certificate be used only from its own machine? | 1. Each listener trusts only the CA of the peers that should use it. 2. Each machine identity is bound to its own IP addresses and listeners. | 1. Standard Kafka configuration. 2. Certificate Guard |
-| **Q3** Can a second certificate with the same name borrow an identity? | 1. The onboarding pipeline refuses reserved names and names owned by another team. 2. For a sensitive principal, brokers accept only the certificates its owner registered. | 1. Process. 2. Certificate Guard |
-| **Q4** Can the platform team see every certificate, its owner, where it is used and when it expires? | Brokers report every certificate presented to them. The inventory service adds owners, expiry, revocation status from the CA, and rotation. Tenants are onboarded from a descriptor. | Certificate Guard and inventory service, standard ACLs |
-
-Certificate Guard is a plug-in loaded by the brokers and the controller through two public Kafka extension points:
-`principal.builder.class` and `ssl.engine.factory.class`. It is not a Confluent product feature (see
-[support status](production-guide.md#support-status)).
-
-## The demonstration platform
+## Platform
 
 ```
                                          CA (simulated corporate PKI)  -> signed CRLs on http://crl.example.test
@@ -34,220 +21,193 @@ Certificate Guard is a plug-in loaded by the brokers and the controller through 
  platform-admin .50 ───────┤  ADMIN    :9095  trusts the Administration CA
  control-center .40 ───────┘  INTERNAL :9094  trusts the Infrastructure CA (broker to broker)
 
- Control Center  http://localhost:9021        Certificate inventory (Grafana)  http://localhost:3000
+ Control Center  http://localhost:9021        Grafana  http://localhost:3000
 ```
 
-* Three certificate authorities sit under one corporate root: Application CA, Infrastructure CA (brokers and
-  controller), Administration CA (platform team, Control Center).
-* Machine certificates carry the machine FQDN as CN, for example `CN=broker01.example.test`. Machines, the platform
-  team and Control Center are Kafka super users.
-* Each host holds only its own keystores. `rogue-host` plays an attacker: it holds certificates it was issued, and
-  you can copy stolen keystores onto it.
-* The policy file `demo/state/policy/policy.yaml` belongs to the platform team. Every Kafka node reloads it within
-  2 seconds, without a restart.
-* All certificates, keys and passwords are generated locally by `make setup`. None is stored in the repository.
+* **Certificate authorities.** Three issuing CAs (Application, Infrastructure, Administration) sit under one root.
+* **Machine identities.** Machine certificates carry the FQDN as CN. Machines, the platform team and Control Center
+  are super users.
+* **Attacker host.** `rogue-host` plays an attacker; stolen keystores can be copied onto it.
+* **Policy file.** Every node reloads `demo/state/policy/policy.yaml` within about 2 seconds. The platform starts in
+  observe mode: decisions are reported, nothing is refused.
+* **Generated material.** `make setup` generates all keys and passwords locally, outside version control.
 
-## Install and start
+## Running
 
-You need Docker with Compose v2 (8 GB of memory for Docker), `jq`, `python3`, OpenSSL 3 and a JDK 17 or later
-(`keytool`). Maven is optional: without it, the build runs in a Maven container.
+Requirements: Docker with Compose v2 (8 GB of memory for Docker), `jq`, `python3`, OpenSSL 3, JDK 17 or later.
 
 ```bash
-make setup     # build the jars, create the PKI, the keystores and the policy
-make up        # start the platform and onboard the finance and hr tenants (about 2 minutes)
-make status    # containers, policy version and mode, CRL status, URLs
+make setup         # build the jars, create the PKI, keystores and policy
+make up            # start the platform, onboard the finance and hr tenants (about 2 minutes)
+make q1            # one scenario, step by step: Enter runs each step
+make q2 STEP=4     # only step 4 (STEP=4- runs from step 4 to the end)
+AUTO=1 make q3     # without pauses
+make test          # unit tests, then a fresh platform and Q1–Q4 without pauses (about 10 minutes)
 ```
 
-The platform starts in **observe mode**: Certificate Guard reports what it would refuse, but refuses nothing.
+Run `make` from the repository root and the [`bin/`](../demo/bin) commands of the step tables from `demo/`. Run the
+scenarios in order: Q4 shows the history that Q1–Q3 created. `make reset` replays everything from a fresh platform.
 
-Run `make` targets from the repository root. Type the `bin/...` commands from the `demo` folder (`cd demo`).
+After each step the script prints `✔ as expected` or `✘ not as expected`, with the first result that did not match.
+`make test` ends with one line per scenario, for example `Q2  7/7 steps as expected, 1 to check by eye`. It fails if
+any step does not match. The logs are saved in `demo/state/acceptance/`.
 
-## How to read the results
+**Last recorded run** (CP 7.9.11, 2026-11-26): all 27 automated steps matched. Three steps are visual checks in
+Control Center or Grafana (Q2 step 7, Q4 steps 4 and 6).
 
-Every connection test (`bin/try`) prints one line per layer that answered.
+**Reading a connection test.** `bin/try` prints one line per layer that answered:
 
 | Result | Meaning |
 |---|---|
-| `✅ ACCEPTED as User:finance-app` | TLS and the Certificate Guard policy accepted the certificate. The principal is shown. |
-| `✅ PRODUCED 1 message to finance.transactions` | Kafka ACLs allowed the write. |
-| `⚠️ ACCEPTED ..., but the Certificate Guard policy would deny it` | Observe mode. The connection works, the decision is logged and sent to the inventory. |
-| `⛔ REJECTED during the TLS handshake` | The listener does not trust the issuer, or the CA revoked the certificate. Nothing reaches Kafka. |
-| `⛔ REJECTED by the Certificate Guard policy` | TLS worked, then the broker closed the connection before any request. The reason code follows (`DENY_...`). |
-| `⛔ DENIED by Kafka ACLs` | Authenticated, but the principal may not write to this topic. |
+| `✅ ACCEPTED as User:finance-app` | TLS and the policy accepted the certificate |
+| `✅ PRODUCED 1 message to …` | The ACLs allowed the write |
+| `⚠️ ACCEPTED …, but the Certificate Guard policy would deny it` | Observe mode: accepted, decision reported |
+| `⛔ REJECTED during the TLS handshake` | Untrusted issuer, or revoked in the broker's CRL snapshot |
+| `⛔ REJECTED by the Certificate Guard policy` | TLS succeeded, then the broker closed the connection before any request (`DENY_…` code) |
+| `⛔ DENIED by Kafka ACLs` | Authenticated, but not authorised |
 
-Observe and enforce modes are switched with `bin/mode observe` and `bin/mode enforce`. This is a policy change,
-applied by the controller and both brokers in about 2 seconds, without restart.
-
-## Running the demonstration
-
-```bash
-make q1          # one question, step by step: each step shows its commands and expected result, Enter runs it
-make q2 STEP=4   # only step 4 of Q2 (STEP=4- runs from step 4 to the end)
-AUTO=1 make q3   # without pauses
-```
-
-Step numbers are the ones in the acceptance tables below. Steps that only ask you to look at Control Center or
-Grafana are numbered too. Run the questions in order, Q1 to Q4: Q4 shows the history created by Q1 to Q3. To replay
-everything from a fresh platform (new keys, new data), run `make reset`. You can also type every command yourself.
-
-After each step, the script checks the expected result and prints `✔ as expected` or `✘ not as expected`, with the
-first result that did not match.
-
-### Automatic acceptance
-
-```bash
-make test        # unit tests, then a fresh platform and Q1 to Q4 without pauses, every expected result checked
-```
-
-It takes about 10 minutes and ends with one line per question, for example `Q2  8/8 steps as expected`. The full
-output is saved in `demo/state/acceptance/`. The command fails if any step does not match.
+`bin/mode observe` and `bin/mode enforce` switch every node in about 2 seconds, without restart.
 
 ---
 
-## Q1 – Accept only the new certificate after a rotation
+## Q1 — Certificate rotation and rejection of previously issued certificates
 
-**The problem.** Kafka authorises the principal, not the certificate. After a rotation, the old certificate keeps
-the same CN, so it keeps the same rights until it expires. Changing a keystore password does not invalidate a copy.
+**Behaviour explored.** After a rotation, the old certificate keeps its CN, principal and ACLs until it expires.
 
-**Solution A – the platform team blocks the old certificate.** The policy file holds a denylist of certificate
-fingerprints. Adding one is enough. No CA key is needed and the ACLs do not change.
+**Mechanism illustrated.** The example uses two approaches:
 
-**Solution B – the CA revokes the certificate.** Each broker downloads the CA's signed CRL in the background (every
-5 seconds in this demo), checks its signature and freshness, and keeps it in memory. A revoked certificate is refused
-at the TLS handshake. A client already connected with that certificate is disconnected at its next request.
-No network call happens during a connection.
+* **A. Fingerprint denylist.** The platform team blocks the old certificate's fingerprint in the policy file, with no
+  CA key and no ACL change.
+* **B. CA revocation.** Brokers download and verify the CA's signed CRL in the background (every 5 s here). They refuse
+  the revoked certificate during the TLS handshake and close an open connection at its next network activity.
 
-### Acceptance steps – `make q1`
+| # | Commands | Expected observation |
+|---|---|---|
+| 1 | `bin/cert finance-app-v1 finance-app-v2` | Same CN `finance-app`, serials 1001 and 1002, different fingerprints |
+| 2 | `bin/try finance-app-v1 --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions`<br>`bin/admin kafka-acls --list --topic finance.transactions` | Both ACCEPTED as `User:finance-app` and PRODUCED. The ACLs name `User:finance-app` only |
+| 3 | `bin/mode enforce` | `policy v2: mode = ENFORCE_POLICY`, loaded by broker01, broker02 and controller, no restart |
+| 4 | `bin/policy block finance-app-v1`<br>`bin/try finance-app-v1 --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | v1 REJECTED by the policy, `DENY_DENYLIST_FINGERPRINT`. v2 ACCEPTED and PRODUCED |
+| 5 | `bin/policy unblock finance-app-v1`<br>`bin/live-producer finance-app-v1 finance.transactions 20 &`<br>`bin/ca revoke finance-app-v1 keyCompromise`<br>`bin/try finance-app-v1` | The producer delivers one message per second, then fails a few seconds after the revocation. A new v1 connection is REJECTED during the TLS handshake |
+| 6 | `bin/try finance-app-v2 --produce finance.transactions`<br>`bin/admin kafka-acls --list --topic finance.transactions`<br>`bin/inventory finance-app` | v2 still works. The ACLs are unchanged. The inventory shows v1 `REVOKED` |
 
-| # | Command | Expected result | ✓ |
-|---|---|---|---|
-| 1 | `bin/cert finance-app-v1 finance-app-v2` | Same CN `finance-app`, serials 1001 and 1002, different fingerprints. | ☐ |
-| 2 | `bin/try finance-app-v1 --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions`<br>`bin/admin kafka-acls --list --topic finance.transactions` | Both ACCEPTED as `User:finance-app` and PRODUCED. The ACLs name `User:finance-app` only. | ☐ |
-| 3 | `bin/mode enforce` | `policy v2: mode = ENFORCE_POLICY`, loaded by broker01, broker02 and controller, no restart. | ☐ |
-| 4 | `bin/policy block finance-app-v1`<br>`bin/try finance-app-v1 --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | v1 REJECTED by the Certificate Guard policy, `DENY_DENYLIST_FINGERPRINT`. v2 ACCEPTED and PRODUCED. | ☐ |
-| 5 | `bin/policy unblock finance-app-v1`<br>`bin/live-producer finance-app-v1 finance.transactions 20 &`<br>`bin/ca revoke finance-app-v1 keyCompromise`<br>`bin/try finance-app-v1` | The producer delivers one message per second. A few seconds after the revocation it fails. A new connection with v1 is REJECTED during the TLS handshake: "revoked by the CA". | ☐ |
-| 6 | `bin/try finance-app-v2 --produce finance.transactions`<br>`bin/admin kafka-acls --list --topic finance.transactions`<br>`bin/inventory finance-app` | v2 still works. The ACL list is unchanged. The inventory shows v1 `REVOKED`. | ☐ |
+**Code.** The relevant classes are
+[`PolicyEngine`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/PolicyEngine.java),
+[`RevocationSnapshotManager`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/revocation/RevocationSnapshotManager.java),
+[`ObservingTrustManager`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/ssl/ObservingTrustManager.java),
+[`ObserverRuntime.reevaluateSessions`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/runtime/ObserverRuntime.java#L123)
+and [`ObservingSslEngine`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/ssl/ObservingSslEngine.java).
+The demo scripts behind the steps are [`bin/policy`](../demo/bin/policy) and [`bin/ca`](../demo/bin/ca).
 
-Example output of step 5:
+**Limitations.**
 
-```
-  [finance-app-v1] 14:29:19 ✓ message 8 delivered (partition 1, offset 10)
-CA revoked finance-app-v1 (serial 1001, reason keyCompromise) at 14:29:19
-  [finance-app-v1] 14:29:23 ✓ message 12 delivered (partition 1, offset 14)
-  [finance-app-v1] 14:29:24 ✗ send failed: NetworkException Disconnected from node 12
-→ finance-app-v1  CN=finance-app serial 1001  from finance-app (172.28.0.101)  to broker01 CLIENT listener
-  ⛔ REJECTED  during the TLS handshake: the certificate is revoked by the CA (signed CRL held by the broker)
-```
-
-**In production.** Solution A works today, whatever the PKI offers. Solution B needs the corporate PKI to publish
-signed CRLs over HTTP. Choose what brokers do when the CRL cannot be downloaded or is out of date: keep accepting
-(availability first, with an alert) or refuse (security first).
-
-**Limits.** An idle connection is cut at its next request, not instantly. Do not use the JVM options
-`com.sun.net.ssl.checkRevocation` and `com.sun.security.enableCRLDP` instead: in our lab tests (Confluent Platform
-8.4.1), a CRL server outage blocked new connections, and a broker restarted during the outage did not come back.
+* The live producer was cut because it kept sending; an idle connection is closed only at its next network activity.
+* Revocation delay is the CRL refresh period plus the CA's publication delay. Out-of-date or unavailable CRLs mean a
+  choice between accepting with a warning and refusing.
+* The JVM's own CRL checking behaves differently
+  ([architecture](architecture.md#2-a-certificate-security-enforcement-examples)).
 
 ---
 
-## Q2 – A broker certificate is usable only from its own machine
+## Q2 — Listener isolation and certificate-to-address binding
 
-**The problem.** A broker certificate is a super user. Super users bypass every ACL, including host-based ACLs. A
-copy of a broker keystore works from any machine that can reach a listener trusting that certificate.
+**Behaviour explored.** A broker certificate is a super user and bypasses every ACL, including host-based ACLs. A
+copied broker keystore works from any machine that reaches a listener trusting its issuer.
 
-**Solution 1 – each listener trusts only the CA of its expected peers.** This is standard Kafka configuration
-(`listener.name.<listener>.ssl.truststore.location`). The application listener trusts only the Application CA, so a
-broker certificate is refused there during the TLS handshake. It requires one issuing CA per family: applications,
-machines, administrators. A common root alone is not enough.
+**Mechanism illustrated.** The scenario combines a native control and an example mechanism:
 
-**Solution 2 – each machine identity is bound to its addresses and listeners.** The policy file lists, for every
-super user, the IP addresses and listeners it may use. A valid broker certificate used from another address is
-refused after TLS, before any request is processed.
+* **Native: one truststore per listener.** Each listener has its own truststore
+  (`listener.name.<listener>.ssl.truststore.location`) and each certificate family its own issuing CA. The CLIENT
+  listener then refuses a broker certificate during the TLS handshake. A common root alone is not enough.
+* **Example: IP and listener binding.** The policy lists the allowed addresses and listeners of each machine and
+  administration identity. The broker refuses other combinations after TLS, before any request.
 
-### Acceptance steps – `make q2`
+| # | Commands | Expected observation |
+|---|---|---|
+| 1 | `docker exec certguard-broker01 grep '^super.users' /etc/kafka/kafka.properties`<br>`bin/cert broker01` | `User:broker01.example.test` is a super user; the certificate comes from the Infrastructure CA |
+| 2 | `bin/steal broker01 rogue-host` | rogue-host (172.28.0.199) holds broker01's private key and keystore password |
+| 3 | `bin/try broker01 --from rogue-host --listener CLIENT` | REJECTED during the TLS handshake: the listener does not trust the issuer |
+| 4 | `bin/mode observe`<br>`bin/try broker01 --from rogue-host --listener INTERNAL --produce finance.transactions`<br>`bin/inventory alerts` | ⚠️ ACCEPTED as `User:broker01.example.test` with `DENY_UNEXPECTED_IP`; it writes into a finance topic. Alert `PRIVILEGED_CERT_UNEXPECTED_IP` |
+| 5 | `bin/policy show`<br>`bin/mode enforce`<br>`bin/try broker01 --from rogue-host --listener INTERNAL --produce finance.transactions` | The policy lists 172.28.0.11 for broker01. The stolen certificate is REJECTED, `DENY_UNEXPECTED_IP` |
+| 6 | `bin/admin kafka-metadata-quorum describe --status`<br>`bin/admin kafka-topics --describe --topic finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | The quorum has a leader, both partitions show `Isr: 11,12` or `12,11`, applications still produce |
+| 7 | Control Center, Brokers and Topics pages (visual check) | 2 brokers, metadata quorum connected, topics healthy |
+| 8 | `bin/rotate-broker01`<br>`bin/inventory broker01.example.test`<br>`bin/try broker01 --from rogue-host --listener INTERNAL` | broker01 restarts with its renewed certificate (serial 3002), seen from 172.28.0.11 as `current`. The stolen old certificate is still refused from rogue-host |
 
-| # | Command | Expected result | ✓ |
-|---|---|---|---|
-| 1 | `docker exec certguard-broker01 grep '^super.users' /etc/kafka/kafka.properties`<br>`bin/cert broker01` | `User:broker01.example.test` is a super user. The certificate comes from the Infrastructure CA. | ☐ |
-| 2 | `bin/steal broker01 rogue-host` | rogue-host (172.28.0.199) holds broker01's private key and keystore password. | ☐ |
-| 3 | `bin/try broker01 --from rogue-host --listener CLIENT` | REJECTED during the TLS handshake: "this listener does not trust the certificate's issuer". | ☐ |
-| 4 | `bin/mode observe`<br>`bin/try broker01 --from rogue-host --listener INTERNAL --produce finance.transactions`<br>`bin/inventory alerts` | ⚠️ ACCEPTED as `User:broker01.example.test`, with `DENY_UNEXPECTED_IP`. It writes into a finance topic. Alert `PRIVILEGED_CERT_UNEXPECTED_IP` from 172.28.0.199. | ☐ |
-| 5 | `bin/policy show`<br>`bin/mode enforce`<br>`bin/try broker01 --from rogue-host --listener INTERNAL --produce finance.transactions` | The policy lists 172.28.0.11 for broker01. The stolen certificate is REJECTED by the Certificate Guard policy, `DENY_UNEXPECTED_IP`. | ☐ |
-| 6 | `bin/admin kafka-metadata-quorum describe --status`<br>`bin/admin kafka-topics --describe --topic finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | The quorum has a leader. Both partitions show `Isr: 11,12` or `12,11`. Applications still produce. | ☐ |
-| 7 | Control Center http://localhost:9021, Brokers and Topics pages | 2 brokers, KRaft metadata quorum connected, tenant topics healthy. | ☐ |
-| 8 | `bin/rotate-broker01`<br>`bin/inventory broker01.example.test`<br>`bin/try broker01 --from rogue-host --listener INTERNAL` | broker01 restarts with its renewed certificate (serial 3002), seen from 172.28.0.11 as `current`. The stolen old certificate is still refused from rogue-host. | ☐ |
+**Code.** The relevant classes are
+[`CertGuardPrincipalBuilder`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/CertGuardPrincipalBuilder.java)
+and [`PolicyEngine`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/PolicyEngine.java)
+(`privileged-identities` in [`LocalPolicy`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/LocalPolicy.java)).
+The listener truststores are configured in [`docker-compose.yml`](../demo/docker-compose.yml).
 
-**In production.** Solution 1 is configuration only and can be rolled out with cp-ansible. Solution 2 needs the
-list of addresses of every broker, controller and administration host; cp-ansible's inventory already holds it.
-Start in observe mode and enforce once the dashboard shows no unexpected source for legitimate traffic. Start with
-the inter-broker listener, then the controller listener.
+**Limitations.**
 
-**Limits.** An IP address is a network property, not a proof of identity. A stolen key used from the real machine,
-or behind the same NAT address, is not detected. Only a key that cannot leave the machine (HSM or TPM) closes that
-gap. Network segmentation (listeners reachable only from the internal network) remains a useful complement.
-
----
-
-## Q3 – A second certificate with the same name cannot borrow the identity
-
-**The problem.** Kafka turns the certificate CN into the principal. Any certificate the corporate CA issues with
-`CN=finance-app` gets finance-app's rights. Worse, an application certificate issued with a broker's name
-(`CN=broker01.example.test`) is a super user on the application listener.
-
-**Solution 1 – the onboarding pipeline protects names.** It refuses broker, controller and administrator names, and
-names already owned by another tenant. It records the owner and the certificate fingerprints.
-
-**Solution 2 – registered certificates only, for sensitive principals.** The policy file can hold, per principal,
-the fingerprints its owner registered. Brokers then refuse any other certificate with that name. A renewal is a new
-registration, with an overlap period during which both certificates work.
-
-### Acceptance steps – `make q3`
-
-| # | Command | Expected result | ✓ |
-|---|---|---|---|
-| 1 | `bin/cert finance-app-v2 finance-app-rogue` | Same CN, same issuing CA, different serial number and key. | ☐ |
-| 2 | `bin/mode observe`<br>`bin/try finance-app-rogue --produce finance.transactions`<br>`bin/inventory alerts` | The duplicate is ACCEPTED as `User:finance-app` and PRODUCED. Alert `DUPLICATE_CN_UNREGISTERED`. | ☐ |
-| 3 | `bin/policy register finance-app finance-app-v2`<br>`bin/try finance-app-rogue` | Registration reloaded in about 2 seconds. ⚠️ the duplicate is flagged `DENY_CERT_NOT_APPROVED`. | ☐ |
-| 4 | `bin/mode enforce`<br>`bin/try finance-app-rogue --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | The duplicate is REJECTED, `DENY_CERT_NOT_APPROVED`. The registered certificate is ACCEPTED and PRODUCED. | ☐ |
-| 5 | `bin/try finance-app-v3`<br>`bin/policy register finance-app finance-app-v3`<br>`bin/try finance-app-v3 --produce finance.transactions`<br>`bin/policy retire finance-app finance-app-v2`<br>`bin/try finance-app-v2` | v3 is REJECTED until registered, then ACCEPTED and PRODUCED. After retirement, v2 is REJECTED. The ACLs never change. | ☐ |
-| 6 | `bin/cert app-claims-broker01`<br>`bin/mode observe`<br>`bin/try app-claims-broker01 --produce finance.transactions`<br>`bin/mode enforce`<br>`bin/try app-claims-broker01 --produce finance.transactions` | An Application CA certificate with `CN=broker01.example.test`. Observe: ⚠️ accepted as a super user and it writes into a finance topic. Enforce: REJECTED, `DENY_UNEXPECTED_IP`. | ☐ |
-| 7 | `bin/onboard config/tenants/claim-broker-name.yaml`<br>`bin/onboard config/tenants/claim-finance.yaml` | Both REFUSED: "reserved Kafka machine or administrator identity" and "already belongs to tenant 'finance'". Nothing is created. | ☐ |
-
-**In production.** Solution 1 belongs in the onboarding pipeline (for example kafka-gitops or an internal portal),
-before the certificate request reaches the CA. The strongest form is upstream: the corporate CA signs only requests
-the pipeline approved. Solution 2 is optional per principal. Use it first for principals with sensitive data or broad
-rights.
-
-**Limits.** Registration must happen before an application deploys its new certificate, otherwise the application
-is refused. Solution 2 protects the principals you register, not the others.
+* An IP address is a network property, not proof of which machine holds the key. A stolen key used from the real
+  machine, or behind the same NAT address, is not detected.
+* The address list must follow the infrastructure inventory. A wrong list fences off a legitimate node.
 
 ---
 
-## Q4 – Know every certificate, its owner, where it is used and when it expires
+## Q3 — Identity ownership and duplicate certificate identities
 
-**The problem.** Without a dedicated tool, nobody has a full list of the certificates used against the cluster, who
-owns them, from which machines, and when they expire. Application teams manage their certificates themselves.
+**Behaviour explored.** Any certificate the CA issues with `CN=finance-app` gets finance-app's rights. An
+application certificate issued with a broker's name is a super user on the client listener.
 
-**Solution.** The brokers and the controller report every certificate presented to them, accepted or refused, with
-the source address and the listener. They never report private keys or passwords. The inventory service stores
-this, downloads the CA's CRLs itself, and computes expiry, revocation status and rotation. It works even when Kafka
-enforces nothing. Grafana shows it. Tenants are onboarded from a descriptor: topics, CN-based ACLs and certificate
-registration.
+**Mechanism illustrated.** The main control sits at issuance: the CA signs only names the requester owns. The
+scenario shows two layers:
 
-### Acceptance steps – `make q4`
+* **Onboarding step.** A process control outside Kafka. It refuses reserved names and names that another tenant owns,
+  and records the owner and certificate fingerprints.
+* **Per-principal allowlist.** Brokers accept only the registered fingerprints of a sensitive principal. During a
+  rotation, both certificates are registered for an overlap period.
 
-| # | Command | Expected result | ✓ |
-|---|---|---|---|
-| 1 | `cat config/tenants/payments.yaml`<br>`bin/onboard config/tenants/payments.yaml` | Topic `payments.orders`, ACLs for `User:payment-app`, certificate registered with owner `payments-team`. | ☐ |
-| 2 | `bin/try payment-app --produce payments.orders`<br>`bin/try hr-app --produce payments.orders` | payment-app PRODUCED. hr-app DENIED by Kafka ACLs. | ☐ |
-| 3 | `bin/inventory` | Every certificate seen: brokers, controller, Control Center, platform team, applications. Owner, source address, days to expiry, revocation, rotation. Nothing was pre-registered by the applications. | ☐ |
-| 4 | Grafana http://localhost:3000, Certificate Security Center | Overview counters, expiry distribution, inventory table. A click on a fingerprint opens its detail. | ☐ |
-| 5 | `bin/inventory finance-app` | v3 `current`, v2 `retired`, v1 `REVOKED`, the duplicate `unregistered`, each with the address it was seen from. | ☐ |
-| 6 | Grafana, Certificate rotation dashboard | Old and new versions per principal. Principals still presenting a superseded or retired certificate. | ☐ |
-| 7 | `bin/inventory alerts`<br>`bin/ca issue payment-app-short --cn payment-app --ou Payments --minutes 2 --san DNS:payment-app.example.test`<br>`bin/try payment-app-short --produce payments.orders`<br>`bin/inventory payment-app` | payment-app expires in 4 days: `CERT_EXPIRING` alerts (7, 15, 30, 60 days). The 2-minute certificate shows `0 days`. | ☐ |
-| 8 | `bin/inventory wait-expired payment-app-short`<br>`bin/inventory payment-app`<br>`bin/inventory alerts` | After about 2 minutes, with no new connection, the 2-minute certificate shows `EXPIRED` and a `CERT_EXPIRED` alert is open. | ☐ |
-| 9 | `bin/inventory alerts`<br>`bin/inventory csv` | Unexpected source of a broker certificate, duplicate names, reserved name misused, old certificates still presented. CSV in `demo/state/certificate-inventory.csv`. | ☐ |
+| # | Commands | Expected observation |
+|---|---|---|
+| 1 | `bin/cert finance-app-v2 finance-app-rogue` | Same CN, same issuing CA, different serial and key |
+| 2 | `bin/mode observe`<br>`bin/try finance-app-rogue --produce finance.transactions`<br>`bin/inventory alerts` | The duplicate is ACCEPTED as `User:finance-app` and PRODUCED. Alert `DUPLICATE_CN_UNREGISTERED` |
+| 3 | `bin/policy register finance-app finance-app-v2`<br>`bin/try finance-app-rogue` | Registration reloaded in about 2 seconds; ⚠️ the duplicate is flagged `DENY_CERT_NOT_APPROVED` |
+| 4 | `bin/mode enforce`<br>`bin/try finance-app-rogue --produce finance.transactions`<br>`bin/try finance-app-v2 --produce finance.transactions` | The duplicate is REJECTED, `DENY_CERT_NOT_APPROVED`. The registered certificate is ACCEPTED and PRODUCED |
+| 5 | `bin/try finance-app-v3`<br>`bin/policy register finance-app finance-app-v3`<br>`bin/try finance-app-v3 --produce finance.transactions`<br>`bin/policy retire finance-app finance-app-v2`<br>`bin/try finance-app-v2` | v3 is REJECTED until registered, then ACCEPTED and PRODUCED. After retirement, v2 is REJECTED. The ACLs never change |
+| 6 | `bin/cert app-claims-broker01`<br>`bin/mode observe`<br>`bin/try app-claims-broker01 --produce finance.transactions`<br>`bin/mode enforce`<br>`bin/try app-claims-broker01 --produce finance.transactions` | An Application CA certificate with `CN=broker01.example.test`. Observe: ⚠️ accepted as a super user, writes into a finance topic. Enforce: REJECTED, `DENY_UNEXPECTED_IP` |
+| 7 | `bin/onboard config/tenants/claim-broker-name.yaml`<br>`bin/onboard config/tenants/claim-finance.yaml` | Both refused: reserved machine or administrator identity, and name already owned by tenant `finance`. Nothing is created |
 
-Example inventory after Q1 to Q3:
+**Code.** The scenario uses [`demo/bin/onboard`](../demo/bin/onboard) with the
+[tenant descriptors](../demo/config/tenants), and `application-identities` in
+[`LocalPolicy`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/LocalPolicy.java),
+evaluated by [`PolicyEngine`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/PolicyEngine.java).
+
+**Limitations.**
+
+* The allowlist protects only the principals that are registered.
+* A certificate must be registered before it is deployed; otherwise the application is refused.
+* The onboarding step is a script example. It does not control what the CA signs.
+
+---
+
+## Q4 — Certificate inventory and observability
+
+**Behaviour explored.** Which certificates are used, by whom, from where, when they expire, and whether old or revoked
+certificates are still presented.
+
+**Mechanism illustrated.** Brokers and the controller report each certificate they observe, accepted or refused, to
+the [inventory service](inventory-service.md). Kafka does not depend on the service. The service:
+
+* verifies the CAs' CRLs itself;
+* computes expiry, rotation and anomalies;
+* feeds Grafana.
+
+Here the events come from the enforcement examples. The
+[observation-only examples](../examples/certificate-observability/README.md) feed the same inventory.
+
+| # | Commands | Expected observation |
+|---|---|---|
+| 1 | `cat config/tenants/payments.yaml`<br>`bin/onboard config/tenants/payments.yaml` | Topic `payments.orders`, ACLs for `User:payment-app`, certificate registered with owner `payments-team` |
+| 2 | `bin/try payment-app --produce payments.orders`<br>`bin/try hr-app --produce payments.orders` | payment-app PRODUCED; hr-app DENIED by Kafka ACLs |
+| 3 | `bin/inventory` | Each certificate observed: brokers, controller, Control Center, platform team, applications, with owner, source address, days to expiry, revocation and rotation |
+| 4 | Grafana, Certificate Security Center (visual check) | Counters, expiry distribution, inventory table; a fingerprint opens its detail |
+| 5 | `bin/inventory finance-app` | v3 `current`, v2 `retired`, v1 `REVOKED`, the duplicate `unregistered`, each with the address it was seen from |
+| 6 | Grafana, Certificate rotation (visual check) | Old and new versions per principal; principals still presenting a superseded or retired certificate |
+| 7 | `bin/inventory alerts`<br>`bin/ca issue payment-app-short --cn payment-app --ou Payments --minutes 2 --san DNS:payment-app.example.test`<br>`bin/try payment-app-short --produce payments.orders`<br>`bin/inventory payment-app` | payment-app expires in 4 days: `CERT_EXPIRING` alerts. The 2-minute certificate shows `0 days` |
+| 8 | `bin/inventory wait-expired payment-app-short`<br>`bin/inventory payment-app`<br>`bin/inventory alerts` | After about 2 minutes, with no new connection, it shows `EXPIRED` and a `CERT_EXPIRED` alert is open |
+| 9 | `bin/inventory alerts`<br>`bin/inventory csv` | Unexpected source of a broker certificate, duplicate names, reserved name misused, old certificates still presented. CSV in `demo/state/certificate-inventory.csv` |
 
 ```
 PRINCIPAL                     SERIAL ISSUER CA       OWNER                SEEN FROM                   EXPIRES  REVOCATION   ROTATION
@@ -261,54 +221,29 @@ User:finance-app              1006   Application     finance-team         172.28
 User:payment-app              1005   Application     payments-team        172.28.0.103                4 days   not revoked  single
 ```
 
-"not revoked" means: not listed in the last CRL downloaded from the CA. When no CRL is available, the inventory
-says so (`CRL missing`, `CRL stale`). It never assumes a certificate is valid because Kafka accepted it.
+"not revoked" means not listed in the last CRL that the inventory downloaded and verified. Without a usable CRL, the
+inventory says `CRL missing` or `CRL stale`. It never infers validity from Kafka having accepted a certificate.
 
-**In production.** Run Certificate Guard in observe mode with the inventory service: it changes nothing for Kafka
-traffic. If the inventory service is down, Kafka keeps working and each broker keeps the events in a local file.
-Expiry alerts can feed the existing alerting. The CSV export and the JSON events suit a log platform such as
-OpenSearch.
+**Code.** The relevant components are
+[`CertificateMetadataExtractor`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/cert/CertificateMetadataExtractor.java),
+[`AuditSink`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/audit/AuditSink.java),
+the inventory service ([`certguard-inventory`](../java/certguard-inventory)) and the
+[dashboards](../demo/observability/grafana/dashboards).
 
-**Limits.** "Seen recently" is not "connected now". A client that sends no certificate is only visible as a refused
-handshake. Certificate details and IP addresses are not used as metric labels.
+**Limitations.**
+
+* The inventory lists certificates **observed** at authentication. A certificate that never connects is not listed.
+* "Last seen" is the last report, not proof of an open connection.
+* A client that sends no certificate is visible at most as a refused handshake.
+* Retiring a certificate in the inventory does not make Kafka refuse it. Only a policy or a CRL check does.
+* Event loss is possible (see [architecture](architecture.md#2-a-certificate-security-enforcement-examples)).
 
 ---
 
-## Command reference
+## Troubleshooting
 
-Run from the `demo` folder.
-
-| Command | What it does |
-|---|---|
-| `bin/try <cert> [--from host] [--listener L] [--produce topic]` | One connection test, with the verdict of each layer |
-| `bin/live-producer <cert> [topic] [seconds]` | One long-lived producer, one message per second |
-| `bin/cert <cert>...` | Public facts of certificates, side by side |
-| `bin/mode [observe\|enforce]` | Show or switch the Certificate Guard mode on every node |
-| `bin/policy show\|block\|unblock\|register\|retire` | Platform team policy: denylist, allowlist |
-| `bin/ca revoke\|crl\|issue` | Corporate PKI team actions: revoke, show the CRL, issue |
-| `bin/steal <cert> [host]` | Copy a keystore and its password to another host (attack simulation) |
-| `bin/onboard <tenant.yaml>` | Onboarding step: checks, topics, ACLs, registration |
-| `bin/inventory [principal\|alerts\|csv\|wait-expired <cert>]` | Certificate inventory, alerts, export |
-| `bin/admin <kafka-tool> [args]` | Any Confluent CLI tool as the platform team (ADMIN listener) |
-| `bin/rotate-broker01` | Deploy broker01's renewed certificate and restart broker01 |
-| `bin/broker-log [minutes]` | Security decisions written by the brokers |
-| `bin/status` | Containers, policy, CRL, URLs |
-
-## Reset and troubleshooting
-
-* `make reset` deletes keys, data and policy, then starts a fresh platform. Use it to replay the demonstration.
-* `make down` stops the platform and keeps its data. `make up` starts it again.
+* `make down` stops the platform and keeps its data; `make up` starts it again. `make reset` starts from scratch.
 * A step fails right after `make up`: Control Center and the inventory need about one more minute. Run `make status`.
-* `bin/try` says a host "does not hold the keystore": run `bin/steal <cert> <host>` first. This is on purpose.
-* Ports used on localhost: 9021 (Control Center), 3000 (Grafana), 8080 (inventory API). The platform uses the Docker
-  network `172.28.0.0/24`.
-* Broker logs: `docker logs certguard-broker01`. Certificate Guard decisions: `bin/broker-log`.
-
-## What remains true
-
-* A key used from the legitimate machine cannot be told apart from its owner. Hardware-protected keys close this gap.
-* An idle connection is cut at its next request.
-* With CRLs, you choose between availability and strictness when the CA's CRL is unavailable.
-* Certificate Guard runs on the broker critical path. It must be re-validated at every Confluent Platform upgrade.
-
-See the [production guide](production-guide.md) for the rollout, the operations and the support status.
+* `bin/try` says a host "does not hold the keystore": run `bin/steal <cert> <host>` first. This is intended.
+* Ports on localhost: 9021 (Control Center), 3000 (Grafana), 8080 (inventory API). Docker network `172.28.0.0/24`.
+* Broker logs: `docker logs certguard-broker01`. Policy decisions: `bin/broker-log`.

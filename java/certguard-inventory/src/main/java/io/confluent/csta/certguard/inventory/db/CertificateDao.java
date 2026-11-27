@@ -58,8 +58,8 @@ public final class CertificateDao {
     public boolean insertObservation(Connection c, Event e, String fingerprint, String sourceIp) throws SQLException {
         String sql = "INSERT INTO certificate_observations(event_id, event_type, observed_at, node_id, node_fqdn, node_role, listener, principal, source_ip, source_port, " +
                 " tls_protocol, tls_cipher, tls_session_id, tls_resumed, handshake_observed, connection_id, outcome, reason, policy_version, policy_mode, policy_decision, policy_rule, policy_expected_ips, " +
-                " count, fingerprint_sha256, chain, metrics) " +
-                "VALUES (?,?,?,?,?,?,?,?,?::inet,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb) ON CONFLICT (event_id) DO NOTHING";
+                " count, fingerprint_sha256, chain, metrics, claimed_principal) " +
+                "VALUES (?,?,?,?,?,?,?,?,?::inet,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?) ON CONFLICT (event_id) DO NOTHING";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             int i = 1;
             ps.setString(i++, e.eventId);
@@ -88,7 +88,8 @@ public final class CertificateDao {
             ps.setInt(i++, e.effectiveCount());
             ps.setString(i++, fingerprint);
             Jdbc.setJson(ps, i++, e.chain == null || e.chain.isEmpty() ? null : e.chain);
-            Jdbc.setJson(ps, i, e.metrics == null || e.metrics.isNull() ? null : e.metrics);
+            Jdbc.setJson(ps, i++, e.metrics == null || e.metrics.isNull() ? null : e.metrics);
+            ps.setString(i, e.claimedPrincipal());
             return ps.executeUpdate() > 0;
         }
     }
@@ -108,7 +109,7 @@ public final class CertificateDao {
             Jdbc.setInstant(ps, i++, e.timestamp);
             Jdbc.setInstant(ps, i++, e.timestamp);
             ps.setInt(i++, e.effectiveCount());
-            ps.setString(i++, e.principal);
+            ps.setString(i++, e.attributedPrincipal());
             Jdbc.setInstant(ps, i++, e.timestamp); ps.setString(i++, e.outcome);
             Jdbc.setInstant(ps, i++, e.timestamp); ps.setString(i++, e.policy == null ? null : e.policy.decision);
             Jdbc.setInstant(ps, i++, e.timestamp); ps.setString(i++, e.policy == null ? null : e.policy.mode);
@@ -199,9 +200,9 @@ public final class CertificateDao {
         return out;
     }
 
-    /** Latest AUTHENTICATED/HEARTBEAT observation of the certificate after the given instant, or null. */
+    /** Latest observation of a use of the certificate (see Event#isUse) after the given instant, or null. */
     public Instant lastUseAfter(Connection c, String fingerprint, Instant after) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT max(observed_at) FROM certificate_observations WHERE fingerprint_sha256=? AND event_type IN ('AUTHENTICATED','HEARTBEAT') AND observed_at > ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT max(observed_at) FROM certificate_observations WHERE fingerprint_sha256=? AND " + Event.USE_EVENT_SQL + " AND observed_at > ?")) {
             ps.setString(1, fingerprint);
             Jdbc.setInstant(ps, 2, after == null ? Instant.EPOCH : after);
             try (ResultSet rs = ps.executeQuery()) { return rs.next() ? Jdbc.getInstant(rs, 1) : null; }

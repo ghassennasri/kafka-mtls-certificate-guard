@@ -163,16 +163,17 @@ public final class EventWriter implements Runnable {
         String fp = null;
         boolean newCert = false;
         CertificateMeta m = e.certificate;
-        Identity identity = e.principal == null ? null : identities.get(e.principal);
+        String principal = e.attributedPrincipal();
+        Identity identity = principal == null ? null : identities.get(principal);
         if (m != null && m.isValid()) {
             fp = m.normalizedFingerprint();
             String type = identity == null ? "UNKNOWN" : identity.identityType;
-            newCert = cdao.ensureCertificate(c, m, e.principal, type, e.timestamp);
+            newCert = cdao.ensureCertificate(c, m, principal, type, e.timestamp);
             if (newCert) {
                 revocation.evaluateNew(c, fp, m.issuerDn, m.serialNumber, m.serialNumberHex, Instant.now());
                 if (m.crlDistributionPoints != null) {
                     for (String url : m.crlDistributionPoints) {
-                        if (url != null && !revocation.allowlistedUrls().contains(url)) adao.raise(c, AnomalyRules.crldpNotAllowlisted(fp, e.principal, url, m.issuerDn));
+                        if (url != null && !revocation.allowlistedUrls().contains(url)) adao.raise(c, AnomalyRules.crldpNotAllowlisted(fp, principal, url, m.issuerDn));
                     }
                 }
             }
@@ -184,16 +185,16 @@ public final class EventWriter implements Runnable {
             cdao.touchCertificate(c, fp, e);
             if (ip != null) cdao.upsertSource(c, fp, ip, e.nodeFqdn(), e.listener, e.timestamp, e.effectiveCount());
             CertificateRecord rec = cdao.loadRecord(c, fp);
-            if (identity != null && rec != null && "UNKNOWN".equals(rec.certificateType)) { idao.rederiveCertificateTypes(c, e.principal); rec.certificateType = identity.identityType; }
+            if (identity != null && rec != null && "UNKNOWN".equals(rec.certificateType)) { idao.rederiveCertificateTypes(c, principal); rec.certificateType = identity.identityType; }
 
             AlertCandidate unexpected = AnomalyRules.privilegedUnexpectedIp(identity, fp, ip, e.nodeFqdn(), e.listener);
             if (unexpected != null) adao.raise(c, unexpected.detail("last_seen", String.valueOf(e.timestamp)).detail("detected_by", "ingest"));
-            if (rec != null && e.isAuthenticatedOrHeartbeat()) {
+            if (rec != null && e.isUse()) {
                 if (rec.isRetired()) adao.raise(c, AnomalyRules.retiredCertificateUsed(rec, e.timestamp, ip, e.nodeFqdn()).detail("detected_by", "ingest"));
                 if (RevocationMonitor.REVOKED.equals(rec.revocationStatus) && (rec.revocationDate == null || e.timestamp.isAfter(rec.revocationDate)))
                     adao.raise(c, AnomalyRules.revokedCertificateUsed(rec, e.timestamp, ip, e.nodeFqdn()).detail("detected_by", "ingest"));
             }
-            if (newCert && rec != null && (e.principal == null || identity == null)) adao.raise(c, AnomalyRules.unknownIdentity(rec));
+            if (newCert && rec != null && (principal == null || identity == null)) adao.raise(c, AnomalyRules.unknownIdentity(rec));
         }
         if ("REJECTED".equals(e.eventType) || "REJECTED".equals(e.outcome)) adao.raise(c, AnomalyRules.rejectedAuthentication(e, fp, ip));
         return true;

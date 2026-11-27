@@ -1,97 +1,73 @@
-# Configuration reference
+# Configuration
 
-## 1. Installation on a broker or controller
+This page covers the configuration of the enforcement examples, as used in the laboratory. The values are laboratory
+examples, not recommended defaults. The observation-only examples have their own settings
+([configuration](../examples/certificate-observability/README.md#configuration)).
 
-1. Build the jar: `make build`. The broker jar is `java/certguard-broker/target/certguard-broker-<version>.jar`. It
-   contains only Certificate Guard: Kafka, Jackson and SLF4J are already on the Confluent Platform classpath.
-2. Copy it to every broker and controller, in a directory on the Kafka classpath (for example
-   `/usr/share/java/kafka`, or a directory added through the `CLASSPATH` environment variable).
-3. Add the properties below to `server.properties` (or `KAFKA_...` environment variables with the Confluent Docker
-   images: `certguard.security.mode` becomes `KAFKA_CERTGUARD_SECURITY_MODE`).
-4. Install the policy file and, for CRL enforcement, the issuing CA certificates.
-5. Restart the node. Afterwards, policy changes need no restart.
+## 1. How Kafka loads the examples
 
-Minimal configuration, observe mode:
+The enforcement examples are one jar, `java/certguard-broker/target/certguard-broker-<version>.jar` (`make build`).
+It contains only the example code, because Kafka, Jackson and SLF4J are already on the Confluent Platform classpath.
+In the laboratory the jar is mounted into each broker and the controller and added through `CLASSPATH`
+([`demo/docker-compose.yml`](../demo/docker-compose.yml)). Kafka then instantiates the classes named by two broker
+properties:
 
 ```properties
+# laboratory example
 principal.builder.class=io.confluent.csta.certguard.CertGuardPrincipalBuilder
 ssl.engine.factory.class=io.confluent.csta.certguard.ssl.CertGuardSslEngineFactory
 certguard.security.mode=OBSERVE_ONLY
 certguard.policy.file=/etc/certguard/policy/policy.yaml
-certguard.observer.collector.url=https://certguard-inventory.example.internal:8080/api/v1/events
+certguard.observer.collector.url=http://inventory:8080/api/v1/events
 
-# tells the SSL engine factory which listener it serves (one line per SSL listener)
+# tells each SSL engine factory instance which listener it serves (one line per SSL listener)
 listener.name.client.certguard.listener.name=CLIENT
 listener.name.internal.certguard.listener.name=INTERNAL
 listener.name.controller.certguard.listener.name=CONTROLLER
 ```
 
-`ssl.principal.mapping.rules`, `super.users`, the authorizer and the keystores keep their current values. The
-principal Certificate Guard returns is exactly the one Kafka builds without it.
-
-The [demonstration compose file](../demo/docker-compose.yml) contains a complete working configuration.
+With the Confluent Docker images, each property becomes a `KAFKA_…` environment variable. For example,
+`certguard.security.mode` becomes `KAFKA_CERTGUARD_SECURITY_MODE`. Kafka creates one principal builder per
+connection and one SSL engine factory per listener. It passes the `certguard.*` properties through to them; this is
+observed behaviour, not a documented contract. `ssl.principal.mapping.rules`, `super.users`, the authorizer and the
+keystores keep their values. The principal builder returns the principal that Kafka's default builder produces.
 
 ## 2. Broker properties
 
-### Mode and node
+All properties are read in
+[`ExtensionConfig`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/runtime/ExtensionConfig.java).
 
 | Property | Default | Meaning |
 |---|---|---|
-| `certguard.security.mode` | `OFF` | `OFF` (pure pass-through), `OBSERVE_ONLY` (report, never refuse) or `ENFORCE_POLICY`. The `mode:` key of the policy file overrides it at runtime |
-| `certguard.node.fqdn` | canonical host name | Node name in the events |
-| `certguard.node.role` | from `process.roles` | `broker`, `controller` or `combined` |
-| `listener.name.<listener>.certguard.listener.name` | none | Listener name used in events and listener rules (see the example above) |
-
-### Policy
-
-| Property | Default | Meaning |
-|---|---|---|
+| `certguard.security.mode` | `OFF` | `OFF` (pass-through), `OBSERVE_ONLY` (report, never refuse) or `ENFORCE_POLICY`. The policy file's `mode:` key overrides it at runtime |
+| `listener.name.<listener>.certguard.listener.name` | none | Listener name used in events and listener rules |
+| `certguard.node.fqdn` / `certguard.node.role` | host name / from `process.roles` | Node identity in events |
 | `certguard.policy.file` | none | Policy file (section 3) |
-| `certguard.policy.reload.seconds` | `5` | How often the file is checked for changes |
-| `certguard.policy.signature.public.key` | none | Ed25519 public key (PEM). When set, the policy is loaded only with a valid `<file>.sig` (section 4) |
-| `certguard.policy.reject.strategy` | `EXCEPTION` | `EXCEPTION`: the broker closes the connection. `ANONYMOUS`: the principal becomes `User:ANONYMOUS` and the ACLs refuse it |
-| `certguard.policy.machine.binding` | `true` | Apply the address and listener binding of privileged identities |
-| `certguard.policy.binding.listeners` | all | Comma-separated listeners where the binding applies, to roll it out listener by listener |
-| `certguard.policy.fail.closed` | `true` | As long as no valid policy file has been loaded, refuse privileged identities in enforce mode. Once one is loaded, a later bad file never replaces it |
-
-### Revocation (CRLs)
-
-| Property | Default | Meaning |
-|---|---|---|
-| `certguard.revocation.crl.sources` | none | `<issuer-ca-certificate-file>=<crl-url>;...` One entry per issuing CA. The CRL signature is verified with that certificate |
-| `certguard.revocation.refresh.seconds` | `10` | Download period |
-| `certguard.revocation.timeout.ms` | `3000` | Connection and read timeout |
-| `certguard.revocation.max.bytes` | `1572864` | Largest accepted CRL |
-| `certguard.revocation.clock.skew.seconds` | `60` | Tolerance on the CRL validity dates |
-| `certguard.revocation.stale.action` | `ALLOW_WARN` | When the last CRL is out of date: `ALLOW_WARN` (accept, report `WARN_CRL_STALE`) or `DENY` |
-| `certguard.revocation.unavailable.action` | `ALLOW_WARN` | When no CRL was ever downloaded: `ALLOW_WARN` or `DENY` |
+| `certguard.policy.reload.seconds` | `5` (laboratory: `2`) | How often the file is checked for changes |
+| `certguard.policy.signature.public.key` | none | Ed25519 public key (PEM); the policy then loads only with a valid `<file>.sig` (section 4) |
+| `certguard.policy.reject.strategy` | `EXCEPTION` | `EXCEPTION` closes the connection; `ANONYMOUS` maps the principal to `User:ANONYMOUS` so that the ACLs refuse it |
+| `certguard.policy.machine.binding` / `binding.listeners` | `true` / all | Apply the IP and listener binding of privileged identities, and on which listeners |
+| `certguard.policy.fail.closed` | `true` | Until a valid policy is loaded, refuse privileged identities in enforce mode |
+| `certguard.revocation.crl.sources` | none | `<issuer-ca-certificate-file>=<crl-url>;…`, one entry per issuing CA; the CRL signature is verified with that certificate |
+| `certguard.revocation.refresh.seconds` | `10` (laboratory: `5`) | Download period (also `timeout.ms`, `max.bytes`, `clock.skew.seconds`) |
+| `certguard.revocation.stale.action` / `unavailable.action` | `ALLOW_WARN` | Out-of-date CRL / no CRL ever downloaded: `ALLOW_WARN` (accept, report `WARN_…`) or `DENY` |
 | `certguard.policy.revocation.checks` | `true` | Use the CRLs in policy decisions |
-| `certguard.revocation.tls.enforce` | `false` | Also refuse revoked certificates during the TLS handshake (enforce mode) |
-| `certguard.revocation.terminate.connections` | `false` | Close established connections whose decision becomes a refusal (enforce mode) |
+| `certguard.revocation.tls.enforce` | `false` (laboratory: `true`) | Also refuse revoked certificates during the TLS handshake (enforce mode) |
+| `certguard.revocation.terminate.connections` | `false` (laboratory: `true`) | Close established connections whose decision becomes a refusal, at their next network activity (enforce mode) |
+| `certguard.observer.collector.url` | none | Inventory endpoint; empty sends nothing |
+| `certguard.observer.audit.file` | `/var/log/certguard/certificate-audit.jsonl` | Local copy of each event that leaves the queue |
+| `certguard.observer.queue.capacity` / `flush.ms` | `10000` / `1000` | Bounded queue (overflow dropped and counted), batching delay |
+| `certguard.observer.http.timeout.ms` | `2000` | Connect timeout (request timeout 5 s); a failed batch is not resent |
+| `certguard.observer.heartbeat.seconds` / `health.seconds` / `include.pem` | `60` / `15` / `true` | Heartbeats of open connections, health events, PEM in events |
+| `certguard.tls.disable.session.cache` | `false` | Shrinks the server-side TLS 1.2 session cache; stateless TLS 1.3 tickets are not affected |
 
-### Reporting
-
-| Property | Default | Meaning |
-|---|---|---|
-| `certguard.observer.collector.url` | none | Inventory service endpoint (`.../api/v1/events`). Empty: no sending |
-| `certguard.observer.audit.file` | `/var/log/certguard/certificate-audit.jsonl` | Local copy of every event. Empty: disabled |
-| `certguard.observer.queue.capacity` | `10000` | In-memory event queue; beyond it, events are dropped and counted |
-| `certguard.observer.flush.ms` | `1000` | Batching delay |
-| `certguard.observer.http.timeout.ms` | `2000` | Timeout when sending to the inventory service |
-| `certguard.observer.heartbeat.seconds` | `60` | Heartbeat of connections still in use. `0`: disabled |
-| `certguard.observer.health.seconds` | `15` | Health event period. `0`: disabled |
-| `certguard.observer.include.pem` | `true` | Include the (public) certificate in PEM form in the events |
-
-### TLS
-
-| Property | Default | Meaning |
-|---|---|---|
-| `certguard.tls.disable.session.cache` | `false` | Limit TLS session resumption on the broker, so that every connection goes through full certificate validation |
+The SSL engine factory reads file-based JKS or PKCS12 keystores and truststores. PEM values in the broker
+configuration are not supported.
 
 ## 3. Policy file
 
-The policy file belongs to the platform team. Every node checks it every `certguard.policy.reload.seconds` and
-switches to a new version atomically: connections being handled never wait.
+The policy file in the laboratory is generated by `make setup` and changed by `bin/policy` and `bin/mode`. Every node
+checks it every `certguard.policy.reload.seconds` and switches to a new version atomically.
 
 ```yaml
 version: 7                      # must increase at every change; a lower version is refused
@@ -121,47 +97,43 @@ denylist:
   issuer-serials: [{issuer: "CN=Example Application CA,O=Example Corp,C=EU", serial: "1001"}]
 ```
 
-* Fingerprints are SHA-256 in hexadecimal (colons are accepted). Serial numbers are decimal.
-* The file may also be JSON.
-* A deleted, invalid, unsigned (when a key is configured) or older file never replaces the policy in force. The
-  status is visible in the health events and in JMX (`PolicyStatus`). A typo in the policy file therefore cannot
-  cut the cluster's own connections.
-* In observe mode, every decision is still computed and reported. This is how the dashboards show what enforcement
-  would refuse, before it is switched on.
+* Fingerprints are SHA-256 in hexadecimal (colons accepted). Serial numbers are decimal. The file may also be JSON.
+* A deleted, invalid, unsigned (when a key is configured) or older file never replaces the policy in force. Its
+  status is reported in health events and JMX (`PolicyStatus`).
+* In observe mode every decision is still computed and reported.
 
 ### Decision order
 
-For each new connection, the first rule that refuses wins:
+For each new connection, the first rule that refuses wins
+([`PolicyEngine.evaluate`](../java/certguard-broker/src/main/java/io/confluent/csta/certguard/common/policy/PolicyEngine.java#L69)):
 
-1. the certificate's validity dates (`DENY_EXPIRED`, `DENY_NOT_YET_VALID`);
-2. the denylist (`DENY_DENYLIST_FINGERPRINT`, `DENY_DENYLIST_PUBLIC_KEY`, `DENY_DENYLIST_ISSUER_SERIAL`);
-3. the CRLs (`DENY_REVOKED_CRL`; `DENY_CRL_STALE` / `DENY_CRL_UNAVAILABLE` or the matching `WARN_...`);
-4. privileged identities, meaning super users and identities listed under `privileged-identities`
-   (`DENY_POLICY_UNAVAILABLE`, `DENY_PRIVILEGED_UNBOUND`, `DENY_UNEXPECTED_IP`, `DENY_UNEXPECTED_LISTENER`,
-   `DENY_CERT_NOT_APPROVED`);
-5. the application allowlist (`DENY_CERT_NOT_APPROVED`).
+1. validity dates (`DENY_EXPIRED`, `DENY_NOT_YET_VALID`);
+2. denylist (`DENY_DENYLIST_FINGERPRINT`, `DENY_DENYLIST_PUBLIC_KEY`, `DENY_DENYLIST_ISSUER_SERIAL`);
+3. CRLs (`DENY_REVOKED_CRL`; `DENY_CRL_STALE` / `DENY_CRL_UNAVAILABLE` or the matching `WARN_…`);
+4. privileged identities, meaning super users and identities under `privileged-identities`. The codes are
+   `DENY_POLICY_UNAVAILABLE`, `DENY_PRIVILEGED_UNBOUND`, `DENY_UNEXPECTED_IP`, `DENY_UNEXPECTED_LISTENER` and
+   `DENY_CERT_NOT_APPROVED`;
+5. application allowlist (`DENY_CERT_NOT_APPROVED`).
 
-Otherwise the decision is `ALLOW` (a rule matched) or `ALLOW_UNLISTED_APPLICATION` (no rule for this principal:
-the standard ACLs apply).
+Otherwise the decision is `ALLOW` (a rule matched) or `ALLOW_UNLISTED_APPLICATION` (no rule for this principal: the
+standard ACLs apply).
 
 ## 4. Signed policy (optional)
 
-Protects the policy file against an unauthorised change on a node.
+The policy loader can require a detached Ed25519 signature. The laboratory does not enable it.
 
 ```bash
-tools/sign-policy.sh keygen /secure/place          # once: policy-signing.key (secret) and policy-signing.pub
-tools/sign-policy.sh sign policy.yaml /secure/place/policy-signing.key   # after every change: policy.yaml.sig
+tools/sign-policy.sh keygen <dir>                       # policy-signing.key (secret) and policy-signing.pub
+tools/sign-policy.sh sign policy.yaml <dir>/policy-signing.key   # writes policy.yaml.sig
 ```
 
-Distribute `policy-signing.pub` to every node and set `certguard.policy.signature.public.key`. Write `policy.yaml`,
-then `policy.yaml.sig`: a node keeps the current policy until both match.
+With `certguard.policy.signature.public.key` set, a node keeps the current policy until `policy.yaml` and
+`policy.yaml.sig` match.
 
 ## 5. Monitoring
 
-* **JMX**: `io.confluent.csta.certguard:type=CertificateObserver` exposes `Mode`, `PolicyVersion`, `PolicyStatus`,
-  `Emitted`, `Dropped`, `SendFailures`, `QueueSize`, `Denials`, `EnforcedRejections`, `TlsRejections`,
-  `RevocationSnapshotVersion`, `RevocationSummary`, and the operations `reloadPolicy` and `refreshCrl`.
-* **Health events**: every `certguard.observer.health.seconds`, in the local file and in the inventory service
-  (Grafana dashboard *Infrastructure health*).
-* **Broker log**: every refusal and every would-be refusal in observe mode is logged at `WARN` by the logger
-  `io.confluent.csta.certguard`.
+* **JMX.** `io.confluent.csta.certguard:type=CertificateObserver` exposes the mode, the policy version and status, and
+  the event and refusal counters. Its operations are `reloadPolicy` and `refreshCrl`.
+* **Health events.** They are sent every `certguard.observer.health.seconds` (Grafana: *Infrastructure health*).
+* **Broker log.** The logger `io.confluent.csta.certguard` writes every refusal and every would-be refusal at `WARN`.
+

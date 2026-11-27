@@ -545,7 +545,7 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT COALESCE(v.last_policy_decision, 'none yet') AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
+          "rawSql": "SELECT COALESCE(v.last_policy_decision, CASE WHEN v.last_policy_mode = 'OBSERVATION_ONLY' THEN 'none (observation only)' END, 'none yet') AS value FROM v_certificate_inventory v WHERE v.fingerprint_sha256 = '$fingerprint'",
           "format": "table"
         }
       ],
@@ -1176,7 +1176,7 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT node_fqdn AS broker, node_role, listener, min(observed_at) AS first_seen, max(observed_at) AS last_seen, sum(count) AS observations,\n       count(*) FILTER (WHERE event_type = 'AUTHENTICATED') AS authenticated, count(*) FILTER (WHERE event_type = 'HEARTBEAT') AS heartbeats,\n       count(*) FILTER (WHERE event_type = 'REJECTED') AS rejected, string_agg(DISTINCT tls_protocol || '/' || tls_cipher, ', ') AS tls\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' GROUP BY 1, 2, 3 ORDER BY last_seen DESC",
+          "rawSql": "SELECT node_fqdn AS broker, node_role, listener, min(observed_at) AS first_seen, max(observed_at) AS last_seen, sum(count) AS observations,\n       count(*) FILTER (WHERE event_type IN ('AUTHENTICATED','PRINCIPAL_RESOLVED')) AS authenticated, count(*) FILTER (WHERE event_type = 'HEARTBEAT') AS heartbeats,\n       COALESCE(sum(count) FILTER (WHERE event_type IN ('REJECTED','CERTIFICATE_VALIDATION_FAILED')), 0) AS rejected, string_agg(DISTINCT tls_protocol || '/' || tls_cipher, ', ') AS tls\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' GROUP BY 1, 2, 3 ORDER BY last_seen DESC",
           "format": "table"
         }
       ],
@@ -1468,7 +1468,7 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT observed_at, event_type, outcome, node_fqdn AS broker, listener, principal, host(source_ip) AS source_ip, source_port, tls_protocol, tls_cipher, tls_resumed, handshake_observed,\n       policy_decision, policy_rule, policy_mode, policy_version, reason, count, connection_id, event_id\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' ORDER BY observed_at DESC LIMIT 200",
+          "rawSql": "SELECT observed_at, event_type, outcome, node_fqdn AS broker, listener, principal, claimed_principal, host(source_ip) AS source_ip, source_port, tls_protocol, tls_cipher, tls_resumed, handshake_observed,\n       policy_decision, policy_rule, policy_mode, policy_version, reason, count, connection_id, event_id\nFROM certificate_observations WHERE fingerprint_sha256 = '$fingerprint' ORDER BY observed_at DESC LIMIT 200",
           "format": "table"
         }
       ],

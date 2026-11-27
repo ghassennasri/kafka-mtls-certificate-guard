@@ -76,6 +76,7 @@ public final class AnomalyRules {
         String key = AlertCandidate.REJECTED_AUTHENTICATION + ":" + nz(e.nodeFqdn()) + ":" + nz(e.listener) + ":" + nz(ip) + ":" + nz(fingerprint);
         return new AlertCandidate(AlertCandidate.REJECTED_AUTHENTICATION, AlertCandidate.WARNING, key, fingerprint, e.principal, ip)
                 .detail("node_fqdn", e.nodeFqdn()).detail("listener", e.listener).detail("reason", reason)
+                .detail("claimed_principal", e.claimedPrincipal())
                 .detail("outcome", e.outcome).detail("tls_protocol", e.tls == null ? null : e.tls.protocol)
                 .detail("policy_rule", e.policy == null ? null : e.policy.rule).detail("last_event_at", e.timestamp == null ? null : e.timestamp.toString());
     }

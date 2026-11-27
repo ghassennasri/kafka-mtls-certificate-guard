@@ -1420,7 +1420,7 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT COALESCE(sum(count), 0) FROM certificate_observations WHERE event_type = 'REJECTED' AND observed_at > now() - interval '24 hours'",
+          "rawSql": "SELECT COALESCE(sum(count), 0) FROM certificate_observations WHERE event_type IN ('REJECTED','CERTIFICATE_VALIDATION_FAILED') AND observed_at > now() - interval '24 hours'",
           "format": "table"
         }
       ],
@@ -1482,7 +1482,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Recently observed** = `last_seen` within `RECENT_WINDOW_SECONDS` (default 120 s). Connection close is not observable through the broker extension points, so this dashboard never claims a certificate is *connected*.  \n**Revocation status** is only ever `REVOKED` / `NOT_REVOKED_AS_OF_LAST_CHECK` after a CRL from the configured issuer was fetched, signature-verified and found fresh; everything else is `UNKNOWN`, `CRL_UNAVAILABLE`, `CRL_STALE` or `CRL_NOT_CONFIGURED`.  \n`last_policy_decision` is the last Certificate Guard decision a broker reported for the certificate (reported in observe mode too). Click a fingerprint to open the certificate detail. Use *Inspect > Data > Download CSV* on the table, or `GET /api/v1/certificates.csv` on the inventory service, for exports."
+        "content": "**Recently observed** = `last_seen` within `RECENT_WINDOW_SECONDS` (default 120 s). Connection close is not observable through the broker extension points, so this dashboard never claims a certificate is *connected*.  \n**Revocation status** is only ever `REVOKED` / `NOT_REVOKED_AS_OF_LAST_CHECK` after a CRL from the configured issuer was fetched, signature-verified and found fresh; everything else is `UNKNOWN`, `CRL_UNAVAILABLE`, `CRL_STALE` or `CRL_NOT_CONFIGURED`.  \n`last_policy_decision` is the last Certificate Guard decision a broker reported for the certificate (reported in observe mode too). With the observation-only examples (examples/certificate-observability) there is no decision: handshakes refused by Kafka's own trust manager appear as `CERTIFICATE_VALIDATION_FAILED`, accepted connections as `PRINCIPAL_RESOLVED`. Click a fingerprint to open the certificate detail. Use *Inspect > Data > Download CSV* on the table, or `GET /api/v1/certificates.csv` on the inventory service, for exports."
       }
     },
     {

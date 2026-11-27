@@ -1,0 +1,34 @@
+# Confluent Platform 8.x variant of the observation-only profile (CP_VERSION=8.4.1), applied after
+# docker-compose.observability.yml. Three image differences matter for the demonstration platform:
+#   - the 8.x configure script requires the keystore/truststore file names and credential files when the controller
+#     listener uses SSL (the demo PKI already writes them next to the keystores);
+#   - the Confluent Metrics Reporter is no longer shipped: the brokers must not load it;
+#   - the legacy Control Center image stops at 7.9: it is not started.
+# Nothing about the observation-only examples changes: the same jar, compiled against the 7.9.11 client API, is used.
+
+x-cp8-ssl: &cp8-ssl
+  KAFKA_SSL_KEYSTORE_FILENAME: keystore.p12
+  KAFKA_SSL_KEYSTORE_CREDENTIALS: keystore.creds
+  KAFKA_SSL_KEY_CREDENTIALS: key.creds
+  KAFKA_SSL_TRUSTSTORE_FILENAME: truststore-infra-ca.p12
+  KAFKA_SSL_TRUSTSTORE_CREDENTIALS: truststore.creds
+
+services:
+  controller:
+    environment:
+      <<: *cp8-ssl
+
+  broker01:
+    environment:
+      <<: *cp8-ssl
+      KAFKA_METRIC_REPORTERS: ""
+      CONFLUENT_METRICS_ENABLE: "false"
+
+  broker02:
+    environment:
+      <<: *cp8-ssl
+      KAFKA_METRIC_REPORTERS: ""
+      CONFLUENT_METRICS_ENABLE: "false"
+
+  control-center:
+    profiles: [legacy-control-center]

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.confluent.csta.certguard</groupId>
+    <artifactId>certguard-parent</artifactId>
+    <version>0.1.0</version>
+    <relativePath>../../java/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>certguard-observability</artifactId>
+  <name>Certificate observability examples (observation only)</name>
+  <description>Reference examples: a principal builder and an SSL engine factory that only observe client certificates
+    and report them asynchronously. They never take a security decision. Independent of certguard-broker.</description>
+
+  <dependencies>
+    <!-- 'provided': already on the broker classpath. Nothing else is needed at runtime (no Jackson, no JDBC). -->
+    <dependency><groupId>org.apache.kafka</groupId><artifactId>kafka-clients</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><scope>test</scope></dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables><org.slf4j.simpleLogger.defaultLogLevel>off</org.slf4j.simpleLogger.defaultLogLevel></systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

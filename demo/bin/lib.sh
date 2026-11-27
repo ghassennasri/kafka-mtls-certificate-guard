@@ -24,7 +24,10 @@ dc() {
   else
     die "no demo secrets yet: run 'make setup' first"
   fi
-  docker compose --project-directory "$DEMO" --env-file "$DEMO/.env" -f "$DEMO/docker-compose.yml" "$@"
+  # CERTGUARD_COMPOSE_EXTRA: extra compose files (colon-separated), e.g. the observation-only profile of examples/
+  local extra=() f
+  for f in ${CERTGUARD_COMPOSE_EXTRA:+${CERTGUARD_COMPOSE_EXTRA//:/ }}; do extra+=(-f "$f"); done
+  docker compose --project-directory "$DEMO" --env-file "$DEMO/.env" -f "$DEMO/docker-compose.yml" ${extra[@]+"${extra[@]}"} "$@"
 }
 
 ctr() { echo "certguard-$1"; }                                   # service -> container name
